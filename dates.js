@@ -33,6 +33,18 @@ function moveToYear(date, year) {
 /** How an event repeats: '', 'day', 'week', 'month' or 'year'. Older events only had "yearly". */
 export const repeatOf = (ev) => ev.repeat ?? (ev.yearly ? 'year' : '');
 
+/** The days a weekly event falls on; 0 = Monday. */
+export const weekDaysOf = (ev) => (ev.days?.length ? ev.days : [weekdayOf(ev.start)]);
+
+/** "Every Tue", "Every Mon, Wed, Fri", "Mon–Fri" or "Every day". */
+export function weekDaysText(days) {
+  if (days.length === 7) return 'Every day';
+  const short = (d) => WEEKDAYS[d].slice(0, 3);
+  const sorted = [...days].sort();
+  const inARow = sorted.length > 2 && sorted.at(-1) - sorted[0] === sorted.length - 1;
+  return inARow ? `${short(sorted[0])}–${short(sorted.at(-1))}` : `Every ${sorted.map(short).join(', ')}`;
+}
+
 /** "18:00–19:30", "18:00", or '' for an event without hours. */
 export const hoursOf = (ev) => (ev.startTime ? ev.startTime + (ev.endTime ? `–${ev.endTime}` : '') : '');
 
@@ -57,9 +69,10 @@ function* startsOf(ev, year, length) {
     }
     return;
   }
-  const step = repeat === 'week' ? 7 : 1;
-  const skip = Math.max(0, Math.ceil(daysBetween(ev.start, from) / step)) * step;
-  for (let date = addDays(ev.start, skip); date <= last; date = addDays(date, step)) yield date;
+  const days = repeat === 'week' ? weekDaysOf(ev) : [0, 1, 2, 3, 4, 5, 6];
+  for (let date = ev.start > from ? ev.start : from; date <= last; date = addDays(date, 1)) {
+    if (days.includes(weekdayOf(date))) yield date;
+  }
 }
 
 /** Everything that touches the given year, sorted by date and hour. */

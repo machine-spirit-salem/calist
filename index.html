@@ -81,7 +81,16 @@
   <form method="dialog" novalidate>
     <h2></h2>
     <label>Title <input name="title" maxlength="120" autocomplete="off"></label>
-    <label>Date <input name="start" type="date"></label>
+    <div class="pair">
+      <label>Who
+        <select name="person">
+          <option value="">Not set</option>
+          <option value="kyle">Kyle</option>
+          <option value="ralitza">Ralitza</option>
+        </select>
+      </label>
+      <label>Date <input name="start" type="date"></label>
+    </div>
     <div class="pair">
       <label>Start hour <input name="startTime" type="time"></label>
       <label>End hour <input name="endTime" type="time"></label>
@@ -90,11 +99,21 @@
       <select name="repeat">
         <option value="">Doesn’t repeat</option>
         <option value="day">Every day</option>
-        <option value="week">Every week</option>
+        <option value="week">Every week, on chosen days</option>
         <option value="month">Every month</option>
         <option value="year">Every year</option>
       </select>
     </label>
+    <fieldset class="kinds" data-for="week">
+      <legend>On these days</legend>
+      <label><input type="checkbox" name="days" value="0" aria-label="Monday"><span>Mo</span></label>
+      <label><input type="checkbox" name="days" value="1" aria-label="Tuesday"><span>Tu</span></label>
+      <label><input type="checkbox" name="days" value="2" aria-label="Wednesday"><span>We</span></label>
+      <label><input type="checkbox" name="days" value="3" aria-label="Thursday"><span>Th</span></label>
+      <label><input type="checkbox" name="days" value="4" aria-label="Friday"><span>Fr</span></label>
+      <label><input type="checkbox" name="days" value="5" aria-label="Saturday"><span>Sa</span></label>
+      <label><input type="checkbox" name="days" value="6" aria-label="Sunday"><span>Su</span></label>
+    </fieldset>
     <label data-for="day week month year">Repeat until (optional) <input name="until" type="date"></label>
     <details class="more">
       <summary>Trip or longer than one day</summary>

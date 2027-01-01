@@ -7,12 +7,14 @@
   color-scheme: light;
   --page: #eef2f6; --card: #fff; --ink: #18202c; --soft: #5a6678; --line: #dde3eb; --press: #e6ebf2;
   --focus: #0b7285; --weekend: #dfe8f5; --weekend-line: #cbd8ea;
+  --kyle: #fbd0cc; --ralitza: #e0d2fa; --nobody: #c3cedc; --on-person: #18202c; --on-nobody: #18202c;
   --bad: #b3261e;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
   --page: #12171f; --card: #1b222d; --ink: #e8edf4; --soft: #9dabbd; --line: #2b3543; --press: #28313e;
   --focus: #5cc8da; --weekend: #222e42; --weekend-line: #33435c;
+  --kyle: #f2b3ae; --ralitza: #cdb9f3; --nobody: #414e61; --on-person: #18202c; --on-nobody: #e8edf4;
   --bad: #ff9a92;
 }
 
@@ -55,6 +57,7 @@ button:disabled { opacity: .6; cursor: default; }
 .plus:hover { color: var(--ink); }
 .events button { display: flex; gap: 10px; align-items: baseline; width: calc(100% + 16px); margin: 0 -8px; text-align: left; padding: 6px 8px; font-size: 16px; line-height: 1.35; }
 .events b { font-weight: 650; flex: none; min-width: 1.5em; font-variant-numeric: tabular-nums; }
+.events .when { flex: 0 1 auto; max-width: 60%; }
 .events span { min-width: 0; overflow-wrap: anywhere; }
 .events .past { color: var(--soft); }
 
@@ -80,7 +83,12 @@ button:disabled { opacity: .6; cursor: default; }
 .day .plus { width: 30px; height: 30px; margin: -4px -8px -4px 0; font-size: 20px; }
 .day .events { margin-top: 4px; }
 .day .events time { display: block; margin: 0; color: inherit; font-size: 13px; font-weight: 650; }
-.day .events button { font-size: 14.5px; padding: 4px 8px; line-height: 1.3; }
+.day .events { display: grid; gap: 4px; }
+.day .events button { font-size: 14.5px; padding: 5px 8px; line-height: 1.3; border-radius: 7px; background: var(--nobody); color: var(--on-nobody); }
+.day .events .kyle { background: var(--kyle); color: var(--on-person); }
+.day .events .ralitza { background: var(--ralitza); color: var(--on-person); }
+.day .events .past { opacity: .65; }
+.day .events button:hover { filter: brightness(.95); }
 
 /* lists */
 .switch { display: none; }
@@ -118,11 +126,11 @@ dialog .check { display: flex; align-items: center; gap: 9px; }
 .more { border: 0; margin: 0; padding: 0; }
 .more label { margin-top: 12px; }
 textarea { resize: vertical; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .kinds { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; }
 .kinds legend { font-size: 14px; padding: 0 0 5px; }
 .kinds label { flex: 1; position: relative; }
-.kinds input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.kinds input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
 .kinds span { text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; }
 .kinds input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--page); font-weight: 600; }
 .kinds input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -151,7 +159,8 @@ textarea { resize: vertical; }
   .day h2 small:first-child { display: inline-block; width: 2.9em; }
   .day.current h2 small { color: inherit; font-weight: 650; }
   .day .plus { width: 36px; height: 36px; margin: -6px -8px -6px 0; font-size: 24px; }
-  .day .events { margin: 2px 0 0 2.35em; }
+  .day .events { margin: 6px 0 2px; }
+  .day .events button { padding: 7px 10px; }
   .day .events button { font-size: 16px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .column:not(.active), .column > h2 { display: none; }

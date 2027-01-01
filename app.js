@@ -1,5 +1,5 @@
 import { GitHubStore, DemoStore } from './store.js';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -8,6 +8,9 @@ const LISTS = {
   attend: { name: 'To attend', empty: 'No plans yet.', done: 'Attended' },
   watch: { name: 'To watch', empty: 'Nothing to watch yet.', done: 'Watched' },
 };
+
+// Who an event is for. The names also stand in index.html, the colours in style.css.
+const PEOPLE = { kyle: 'Kyle', ralitza: 'Ralitza' };
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -78,10 +81,11 @@ const plusButton = (label, start) => el('button', {
 const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...found.map((o) => {
   const hours = hoursOf(o.source);
   return el('li', {}, el('button', {
-    type: 'button', class: o.end < now ? 'past' : '',
+    type: 'button', class: [o.end < now && 'past', !inMonth && (PEOPLE[o.source.person] ? o.source.person : 'nobody')].filter(Boolean).join(' '),
+    title: PEOPLE[o.source.person],
     onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
   },
-  inMonth && el('b', {}, o.when || spanText(o.start, o.end)),
+  inMonth && el('b', { class: o.when && 'when' }, o.when || spanText(o.start, o.end)),
   el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, inMonth && hours && el('time', {}, hours))));
 }));
 
@@ -92,7 +96,7 @@ function foldRepeats(found) {
     const repeat = o.type === 'event' ? repeatOf(o.source) : '';
     if (repeat !== 'day' && repeat !== 'week') single.push(o);
     else if (folded.has(o.source.id)) folded.get(o.source.id).end = o.end;
-    else folded.set(o.source.id, { ...o, when: repeat === 'day' ? 'Every day' : `Every ${WEEKDAYS[weekdayOf(o.start)].slice(0, 3)}` });
+    else folded.set(o.source.id, { ...o, when: repeat === 'day' ? 'Every day' : weekDaysText(weekDaysOf(o.source)) });
   }
   return [...single, ...folded.values()];
 }
@@ -309,6 +313,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
   };
 }
 
+const dayBoxes = $$('#event-dialog [name=days]');
 const showEvent = setUpDialog($('#event-dialog'), {
   switchName: 'repeat', collection: 'events', noun: 'event',
   collect(v, form) {
@@ -325,20 +330,30 @@ const showEvent = setUpDialog($('#event-dialog'), {
     if (length < 0) return 'The last day is before the date.';
     if (end && startTime) return 'Hours are for one-day events. Clear the hours or the last day.';
     if (end && repeat && length >= { day: 1, week: 7, month: 28, year: 300 }[repeat]) return 'It’s too long to repeat that often.';
+    const days = repeat === 'week' ? dayBoxes.filter((b) => b.checked).map((b) => Number(b.value)) : [];
+    if (repeat === 'week' && !days.length) return 'Choose at least one day of the week.';
+    if (end && days.length > 1) return 'For something longer than one day, choose only one day of the week.';
     const until = repeat ? v.until : '';
     if (until && until < v.start) return '“Repeat until” is before the date.';
-    return { title, start: v.start, end, startTime, endTime, repeat, until, yearly: repeat === 'year' };
+    return { title, start: v.start, end, startTime, endTime, repeat, days, until, person: v.person, yearly: repeat === 'year' };
   },
 });
 const openEvent = (event, defaults) => {
   endTouched = Boolean(event?.startTime);
   showEvent(event && { ...event, repeat: repeatOf(event) }, defaults);
+  daysTouched = repeatOf(event || {}) === 'week';
+  tickDays(weekDaysOf(event || defaults));
 };
 
 // Choosing a start hour suggests an end one hour later, until you set the end yourself.
 let endTouched = false;
+// The weekday of the date is ticked, and follows the date, until you choose the days yourself.
+let daysTouched = false;
+const tickDays = (days) => { for (const b of dayBoxes) b.checked = days.includes(Number(b.value)); };
 {
-  const { startTime, endTime } = $('#event-dialog form').elements;
+  const { start, startTime, endTime } = $('#event-dialog form').elements;
+  for (const b of dayBoxes) b.addEventListener('input', () => { daysTouched = true; });
+  start.addEventListener('input', () => { if (!daysTouched && start.value) tickDays([weekdayOf(start.value)]); });
   endTime.addEventListener('input', () => { endTouched = true; });
   startTime.addEventListener('input', () => {
     if (endTouched) return;

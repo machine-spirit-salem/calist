@@ -180,9 +180,10 @@ export class DemoStore {
       events: [
         event('Ski weekend, Bansko', '01-22', '01-24'),
         event('Мария’s birthday', '02-11', '', true),
-        event('Dentist', '03-09', '', false, { startTime: '10:30', endTime: '11:15' }),
-        event('Yoga', '01-05', '', false, { startTime: '18:30', endTime: '19:30', repeat: 'week' }),
-        event('Dinner with friends', '01-08', '', false, { startTime: '20:00', endTime: '22:30' }),
+        event('Dentist', '03-09', '', false, { startTime: '10:30', endTime: '11:15', person: 'kyle' }),
+        event('Yoga', '01-05', '', false, { startTime: '18:30', endTime: '19:30', repeat: 'week', days: [1, 3], person: 'ralitza' }),
+        event('Dinner with friends', '01-08', '', false, { startTime: '20:00', endTime: '22:30', person: 'kyle' }),
+        event('Gym', '01-04', '', false, { startTime: '07:30', endTime: '08:30', repeat: 'week', days: [0, 1, 4], person: 'kyle' }),
         event('Pay rent', '01-15', '', false, { repeat: 'month' }),
         event('Dad’s birthday', '04-27', '', true),
         event('Lisbon', '05-14', '05-20'),
