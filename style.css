@@ -126,7 +126,7 @@ dialog .check { display: flex; align-items: center; gap: 9px; }
 .more { border: 0; margin: 0; padding: 0; }
 .more label { margin-top: 12px; }
 textarea { resize: vertical; }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .kinds { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; }
 .kinds legend { font-size: 14px; padding: 0 0 5px; }
 .kinds label { flex: 1; position: relative; }
