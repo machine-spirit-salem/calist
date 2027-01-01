@@ -15,6 +15,7 @@ let store = null;
 let data = { events: [], items: [] };
 let year = new Date().getFullYear();
 let activeList = 'buy';
+let tab = location.hash === '#lists' ? 'lists' : 'calendar';
 const openDone = new Set();
 
 /** Builds an element. Text is always set as text, never as HTML. */
@@ -160,7 +161,6 @@ function itemRow(item) {
 }
 
 function render() {
-  const tab = location.hash === '#lists' ? 'lists' : 'calendar';
   $('#calendar').hidden = tab !== 'calendar';
   $('#lists').hidden = tab !== 'lists';
   $('#year-nav').hidden = tab !== 'calendar';
@@ -337,7 +337,7 @@ function showApp() {
   if (store.demo) $('#signout').textContent = 'Leave sample';
   render();
   // On a phone the months are stacked, so start at the current one.
-  if (innerWidth < 700 && location.hash !== '#lists' && new Date().getMonth() > 0) $('.month.current')?.scrollIntoView();
+  if (innerWidth < 700 && tab === 'calendar' && new Date().getMonth() > 0) $('.month.current')?.scrollIntoView();
 }
 
 $('#signin-form').addEventListener('submit', async (e) => {
@@ -358,11 +358,23 @@ $('#signout').addEventListener('click', () => {
   store.signOut();
   location.href = location.pathname;
 });
-$('#add').addEventListener('click', () => (location.hash === '#lists' ? openItem(null) : openEvent(null)));
+$('#add').addEventListener('click', () => (tab === 'lists' ? openItem(null) : openEvent(null)));
 $('#year-prev').addEventListener('click', () => { year--; renderCalendar(); });
 $('#year-next').addEventListener('click', () => { year++; renderCalendar(); });
 $('#legend').append(...Object.entries(KINDS).map(([kind, name]) => el('span', {}, el('i', { class: `dot ${kind}` }), name)));
-addEventListener('hashchange', () => { if (store) { render(); scrollTo(0, 0); } });
+function showTab(name) {
+  tab = name;
+  if (store) { render(); scrollTo(0, 0); }
+}
+for (const a of $$('[data-tab]')) {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    showTab(a.dataset.tab);
+    // Remember the tab in the address, so reloading or bookmarking keeps it.
+    try { history.replaceState(null, '', `#${tab}`); } catch { /* not possible in embedded previews */ }
+  });
+}
+addEventListener('hashchange', () => showTab(location.hash === '#lists' ? 'lists' : 'calendar'));
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60_000);
 
