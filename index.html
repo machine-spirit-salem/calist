@@ -55,6 +55,16 @@
   </section>
 
   <section id="lists" hidden>
+    <form class="quick" id="quick">
+      <input name="text" placeholder="Paste a link or type a name" aria-label="New item" autocomplete="off" maxlength="2000">
+      <select name="list" aria-label="List">
+        <option value="unsorted">Unsorted</option>
+        <option value="buy">To buy</option>
+        <option value="attend">To attend</option>
+        <option value="watch">To watch</option>
+      </select>
+      <button type="submit" class="primary">Add</button>
+    </form>
     <div class="switch" id="list-switch"></div>
     <div class="columns" id="columns"></div>
   </section>
@@ -84,6 +94,7 @@
     <h2></h2>
     <fieldset class="kinds">
       <legend>List</legend>
+      <label><input type="radio" name="list" value="unsorted"><span>Unsorted</span></label>
       <label><input type="radio" name="list" value="buy"><span>To buy</span></label>
       <label><input type="radio" name="list" value="attend"><span>To attend</span></label>
       <label><input type="radio" name="list" value="watch"><span>To watch</span></label>

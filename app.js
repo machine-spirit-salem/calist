@@ -2,9 +2,10 @@ import { GitHubStore, DemoStore } from './store.js';
 import { MONTHS, iso, daysIn, today, occurrences, spanText, longDate } from './dates.js';
 
 const LISTS = {
-  buy: { name: 'To buy', hint: 'Paste a link or type a name', empty: 'Nothing to buy yet.', done: 'Bought' },
-  attend: { name: 'To attend', hint: 'Paste a link or type a name', empty: 'No plans yet.', done: 'Attended' },
-  watch: { name: 'To watch', hint: 'Paste a link or type a film', empty: 'Nothing to watch yet.', done: 'Watched' },
+  unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
+  buy: { name: 'To buy', empty: 'Nothing to buy yet.', done: 'Bought' },
+  attend: { name: 'To attend', empty: 'No plans yet.', done: 'Attended' },
+  watch: { name: 'To watch', empty: 'Nothing to watch yet.', done: 'Watched' },
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -13,7 +14,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let store = null;
 let data = { events: [], items: [] };
 let year = new Date().getFullYear();
-let activeList = 'buy';
+let activeList = 'unsorted';
 let tab = location.hash === '#lists' ? 'lists' : 'calendar';
 const openDone = new Set();
 
@@ -89,10 +90,6 @@ function renderCalendar() {
 
 /* ---------- lists ---------- */
 function renderLists() {
-  // Keep half-typed quick-add text when the page refreshes itself.
-  const typed = Object.fromEntries($$('.quick input').map((i) => [i.name, i.value]));
-  const focused = document.activeElement?.closest?.('.quick') ? document.activeElement.name : null;
-
   const open = (key) => data.items.filter((i) => i.list === key && !i.done);
   $('#list-switch').replaceChildren(...Object.entries(LISTS).map(([key, info]) => el('button', {
     type: 'button', 'aria-pressed': String(key === activeList),
@@ -105,16 +102,12 @@ function renderLists() {
     const finished = data.items.filter((i) => i.list === key && i.done);
     return el('section', { class: `column${key === activeList ? ' active' : ''}`, 'aria-label': info.name },
       el('h2', {}, info.name, ' ', el('small', {}, String(waiting.length))),
-      el('form', { class: 'quick', onsubmit: (e) => { e.preventDefault(); quickAdd(key, e.currentTarget); } },
-        el('input', { name: key, placeholder: info.hint, 'aria-label': `Add to ${info.name}`, autocomplete: 'off', maxLength: 2000, value: typed[key] || '' }),
-        el('button', { type: 'submit' }, 'Add')),
       waiting.length ? el('ul', { class: 'items' }, ...waiting.map(itemRow)) : el('p', { class: 'empty' }, info.empty),
       finished.length > 0 && el('details', {
         open: openDone.has(key),
         ontoggle: (e) => (e.currentTarget.open ? openDone.add(key) : openDone.delete(key)),
       }, el('summary', {}, `${info.done} (${finished.length})`), el('ul', { class: 'items' }, ...finished.map(itemRow))));
   }));
-  if (focused) $(`.quick input[name=${focused}]`).focus();
 }
 
 function itemRow(item) {
@@ -168,22 +161,25 @@ async function toggleDone(item, done) {
   } catch (error) { render(); status(error.message, { error: true }); }
 }
 
-async function quickAdd(list, form) {
-  const input = $('input', form);
+$('#quick').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { text: input, list: choice } = e.currentTarget.elements;
   const text = input.value.trim();
-  if (!text || form.dataset.busy) return;
-  form.dataset.busy = '1';
+  const list = choice.value;
+  if (!text) { input.focus(); return; }
   const link = cleanLink(text);
   const item = { id: crypto.randomUUID(), list, title: link ? nameFromLink(link) : text.slice(0, 200), link, done: false, by: store.name };
   input.value = '';
+  choice.value = 'unsorted';
+  input.focus();
   try {
+    activeList = list; // on a phone, show the list it went to
     await save((d) => { if (!d.items.some((i) => i.id === item.id)) d.items.unshift(item); }, `Add: ${item.title}`);
   } catch (error) {
-    const current = $(`.quick input[name=${list}]`);
-    if (!current.value) current.value = text;
+    if (!input.value) { input.value = text; choice.value = list; }
     status(error.message, { error: true });
-  } finally { delete form.dataset.busy; }
-}
+  }
+});
 
 /* ---------- add / edit windows ---------- */
 function setUpDialog(dialog, { switchName, collect, collection, noun }) {
