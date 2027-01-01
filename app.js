@@ -1,7 +1,7 @@
-import { GitHubStore, DemoStore } from './store.js?v=13';
-import { Attachments, clipMark, fileButton, setUpViewer } from './files.js?v=13';
-import { updateIfNeeded } from './update.js?v=13';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js?v=13';
+import { GitHubStore, DemoStore } from './store.js?v=14';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=14';
+import { updateIfNeeded } from './update.js?v=14';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js?v=14';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -86,7 +86,6 @@ const plusButton = (label, start, annual) => el('button', {
 /** In a day, the hours come first. In a month, the date comes first and the hours last. */
 const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...found.map((o) => {
   const hours = hoursOf(o.source);
-  const files = o.source.files || [];
   const look = [o.end < now && 'past', !inMonth && (PEOPLE[o.source.person] ? o.source.person : 'nobody')].filter(Boolean).join(' ');
   return el('li', { class: look }, el('button', {
     type: 'button',
@@ -94,8 +93,7 @@ const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...foun
     onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
   },
   inMonth && el('b', { class: o.when && 'when' }, o.when || spanText(o.start, o.end)),
-  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, inMonth && clipMark(files), inMonth && hours && el('time', {}, hours))),
-  ...(inMonth ? [] : files.map((f) => fileButton(f, openFile))));
+  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, inMonth && hours && el('time', {}, hours))));
 }));
 
 /** In a month box, something that repeats daily or weekly gets one line instead of one per day. */
@@ -282,7 +280,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
   const errorLine = $('.error:not(.file-problem)', form);
   const deleteButton = $('[data-delete]', form);
   const submit = $('[type=submit]', form);
-  const files = attachments($('.attach', form));
+  const files = $('.attach', form) && attachments($('.attach', form)); // only list items have files
   let current = null;
 
   const showError = (text) => { errorLine.textContent = text; errorLine.hidden = !text; };
@@ -296,7 +294,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     try {
       await save(await prepare(), message);
       if (unused.length) store.removeFiles(unused);
-      files.reset();
+      files?.reset();
       dialog.close();
     } catch (error) { showError(error.message); } finally { busy(false); }
   };
@@ -310,6 +308,8 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     const result = collect(values, form);
     if (typeof result === 'string') { showError(result); return; }
     const record = { ...result, id: current?.id || crypto.randomUUID(), by: current?.by || store.name };
+    const message = `${current ? 'Edit' : 'Add'}: ${record.title}`;
+    if (!files) { run(async () => (d) => put(d[collection], record), message, []); return; }
     run(async () => {
       const added = await files.upload((text) => { submit.textContent = text; });
       submit.textContent = 'Saving…';
@@ -320,7 +320,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
         const fresh = added.filter((f) => !now.some((n) => n.id === f.id));
         put(d[collection], { ...record, files: [...now.filter((f) => !gone.includes(f.id)), ...fresh] });
       };
-    }, `${current ? 'Edit' : 'Add'}: ${record.title}`, files.removed);
+    }, message, files.removed);
   });
   deleteButton.addEventListener('click', () => {
     if (!deleteButton.dataset.sure) { deleteButton.dataset.sure = '1'; deleteButton.textContent = current.repeat ? 'Delete all repeats?' : 'Really delete?'; return; }
@@ -329,7 +329,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
   });
 
   // Files that were uploaded but never saved with anything are removed again.
-  dialog.addEventListener('close', () => {
+  if (files) dialog.addEventListener('close', () => {
     const stray = files.added.filter((a) => a.saved).map((a) => a.saved);
     if (stray.length) store?.removeFiles(stray);
     files.reset();
@@ -338,7 +338,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
   return (record, defaults) => {
     current = record;
     form.reset();
-    files.reset(record?.files);
+    files?.reset(record?.files);
     showError('');
     const values = { ...defaults, ...record };
     delete values.files;

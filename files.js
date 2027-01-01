@@ -7,17 +7,6 @@ const IMAGES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avi
 const clip = () => document.getElementById('clip').content.firstElementChild.cloneNode(true);
 const sizeText = (bytes) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`);
 
-/** A small paperclip, shown on events that have attachments. */
-export function clipMark(files) {
-  if (!files?.length) return null;
-  const mark = clip();
-  mark.classList.add('has-files');
-  mark.setAttribute('role', 'img');
-  mark.removeAttribute('aria-hidden');
-  mark.setAttribute('aria-label', files.length === 1 ? '1 attachment' : `${files.length} attachments`);
-  return mark;
-}
-
 /** A button with the file's name that opens it. */
 export function fileButton(file, open) {
   const button = document.createElement('button');
