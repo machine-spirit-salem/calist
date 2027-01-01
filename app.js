@@ -1,7 +1,8 @@
-import { GitHubStore, DemoStore } from './store.js?v=15';
-import { Attachments, fileButton, setUpViewer } from './files.js?v=15';
-import { updateIfNeeded } from './update.js?v=15';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=15';
+import { GitHubStore, DemoStore } from './store.js?v=16';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=16';
+import { setUpPicker, showDates } from './picker.js?v=16';
+import { updateIfNeeded } from './update.js?v=16';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=16';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -74,6 +75,7 @@ function status(text, { error = false, keep = false } = {}) {
   if (text && !keep) statusTimer = setTimeout(() => { node.textContent = ''; }, error ? 9000 : 2000);
 }
 
+setUpPicker($('#date-dialog'));
 const openFile = setUpViewer($('#file-dialog'), () => store);
 const attachments = (box) => new Attachments(box, { open: openFile, getStore: () => store });
 
@@ -348,6 +350,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
       if (!field) continue;
       if (field.type === 'checkbox') field.checked = Boolean(value); else field.value = value ?? '';
     }
+    showDates(form);
     $('h2', form).textContent = `${record ? 'Edit' : 'New'} ${noun}`;
     deleteButton.hidden = !record;
     deleteButton.textContent = 'Delete';

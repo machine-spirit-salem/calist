@@ -118,6 +118,25 @@ input[type=checkbox] { width: 20px; height: 20px; margin: 1px 0 0; flex: none; a
 details { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
 summary { cursor: pointer; color: var(--soft); }
 
+/* date picker */
+.date { background: var(--page); border: 1px solid var(--line); padding: 9px 11px; text-align: left; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.date.unset { color: var(--soft); }
+#date-dialog { width: min(350px, calc(100vw - 24px)); padding: 18px; }
+#date-dialog h2 { font-size: 16px; }
+.pick-month { display: flex; align-items: center; margin: 8px -6px; }
+.pick-month strong { flex: 1; text-align: center; }
+.pick-month button { font-size: 20px; line-height: 1; padding: 8px 11px 11px; }
+.pick-names, .pick-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+.pick-names { color: var(--soft); font-size: 13px; padding-bottom: 4px; }
+.pick-days button { padding: 0; height: 40px; font-variant-numeric: tabular-nums; }
+.pick-days .weekend { background: var(--weekend); }
+.pick-days .other { color: var(--soft); opacity: .6; }
+.pick-days .today { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 650; }
+.pick-days button:hover { background: var(--press); }
+.pick-days .chosen, .pick-days .chosen:hover { background: var(--ink); color: var(--page); font-weight: 650; opacity: 1; }
+#date-dialog .actions { margin-top: 14px; }
+#date-dialog [data-none] { margin-right: auto; }
+
 /* attachments */
 .clip { flex: none; vertical-align: -3px; }
 .pick { position: relative; display: inline-flex !important; align-items: center; gap: 7px; color: var(--soft); border-radius: 8px; cursor: pointer; }
@@ -149,10 +168,10 @@ dialog { border: 0; border-radius: 14px; background: var(--card); color: var(--i
 dialog::backdrop { background: #0b101880; }
 dialog form, .signin form { display: grid; gap: 14px; }
 dialog h2 { font-size: 20px; }
-dialog label, .signin label { display: grid; gap: 5px; font-size: 14px; align-content: start; }
+dialog label, .field, .signin label { display: grid; gap: 5px; font-size: 14px; align-content: start; }
 dialog .check { display: flex; align-items: center; gap: 9px; }
 .more { border: 0; margin: 0; padding: 0; }
-.more label { margin-top: 12px; }
+.more .field { margin-top: 12px; }
 textarea { resize: vertical; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .kinds { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; }
