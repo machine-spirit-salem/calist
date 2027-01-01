@@ -1,7 +1,6 @@
 import { GitHubStore, DemoStore } from './store.js';
-import { MONTHS, iso, daysIn, weekday, today, occurrences, spanText, longDate } from './dates.js';
+import { MONTHS, iso, daysIn, today, occurrences, spanText, longDate } from './dates.js';
 
-const KINDS = { birthday: 'Birthdays', trip: 'Trips', event: 'Events', attend: 'From “To attend”' };
 const LISTS = {
   buy: { name: 'To buy', hint: 'Paste a link or type a name', empty: 'Nothing to buy yet.', done: 'Bought' },
   attend: { name: 'To attend', hint: 'Paste a link or type a name', empty: 'No plans yet.', done: 'Attended' },
@@ -71,47 +70,20 @@ function renderCalendar() {
   const all = occurrences(data, year);
   const now = today();
   $('#months').replaceChildren(...MONTHS.map((name, index) => {
-    const m = index + 1;
-    const total = daysIn(year, m);
-    const from = iso(year, m, 1), to = iso(year, m, total);
+    const from = iso(year, index + 1, 1), to = iso(year, index + 1, daysIn(year, index + 1));
     const mine = all.filter((o) => o.start <= to && o.end >= from);
-
-    const grid = el('div', { class: 'grid' });
-    for (const d of ['M', 'T', 'W', 'T', 'F', 'S', 'S']) grid.append(el('span', { class: 'wd', ariaHidden: 'true' }, d));
-    for (let day = 1; day <= total; day++) {
-      const date = iso(year, m, day);
-      const here = mine.filter((o) => o.start <= date && o.end >= date);
-      const names = here.map((o) => o.label).join(', ');
-      const cell = el('button', {
-        type: 'button', class: 'day', title: names || undefined,
-        'aria-label': `${longDate(date)}${names ? `: ${names}` : ''}. Add event`,
-        onclick: () => openEvent(null, date),
-      }, String(day));
-      if (day === 1) cell.style.gridColumnStart = weekday(year, m, 1) + 1;
-      if (weekday(year, m, day) > 4) cell.classList.add('weekend');
-      if (date === now) { cell.classList.add('today'); cell.setAttribute('aria-current', 'date'); }
-      if (here.length) {
-        cell.classList.add('marked');
-        const kinds = [...new Set(here.map((o) => o.kind))].slice(0, 3);
-        const step = 100 / kinds.length;
-        cell.style.background = kinds.length === 1 ? `var(--${kinds[0]})`
-          : `linear-gradient(135deg, ${kinds.map((k, i) => `var(--${k}) ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
-        if (here.some((o) => o.start < date)) cell.classList.add('joins-left');
-        if (here.some((o) => o.end > date)) cell.classList.add('joins-right');
-      }
-      grid.append(cell);
-    }
-
-    const list = el('ul', { class: 'names' }, ...mine.map((o) => el('li', {},
-      el('button', {
+    const current = now >= from && now <= to;
+    return el('article', { class: `month${current ? ' current' : ''}` },
+      el('header', {},
+        el('h2', {}, name),
+        el('button', {
+          type: 'button', class: 'plus', title: 'Add event', 'aria-label': `Add event in ${name}`,
+          onclick: () => showEvent(null, { start: current ? now : from }),
+        }, '+')),
+      el('ul', { class: 'events' }, ...mine.map((o) => el('li', {}, el('button', {
         type: 'button', class: o.end < now ? 'past' : '',
-        onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
-      },
-      el('i', { class: `dot ${o.kind}` }),
-      el('span', {}, el('b', {}, spanText(o.start, o.end)), ` ${o.label}`)))));
-
-    return el('article', { class: `month${now.startsWith(from.slice(0, 7)) ? ' current' : ''}` },
-      el('h2', {}, name), grid, list);
+        onclick: () => (o.type === 'item' ? openItem(o.source) : showEvent(o.source)),
+      }, el('b', {}, spanText(o.start, o.end)), el('span', {}, o.source.title))))));
   }));
 }
 
@@ -164,7 +136,6 @@ function render() {
   $('#calendar').hidden = tab !== 'calendar';
   $('#lists').hidden = tab !== 'lists';
   $('#year-nav').hidden = tab !== 'calendar';
-  $('#add').textContent = tab === 'calendar' ? 'Add event' : 'Add item';
   for (const a of $$('[data-tab]')) {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
@@ -224,10 +195,8 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
 
   const showError = (text) => { errorLine.textContent = text; errorLine.hidden = !text; };
   const fit = () => {
-    const chosen = form.elements[switchName].value;
+    const chosen = form.elements[switchName]?.value;
     for (const part of $$('[data-for]', form)) part.hidden = !part.dataset.for.split(' ').includes(chosen);
-    const label = $('[data-start-label]', form);
-    if (label) label.textContent = chosen === 'birthday' ? 'Date' : 'Starts';
   };
   const busy = (on) => { for (const b of $$('button', form)) b.disabled = on; submit.textContent = on ? 'Saving…' : 'Save'; };
   const run = async (apply, message) => {
@@ -266,6 +235,8 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     deleteButton.hidden = !record;
     deleteButton.textContent = 'Delete';
     delete deleteButton.dataset.sure;
+    const more = $('details', form);
+    if (more) more.open = Boolean(record?.yearly || record?.end);
     fit();
     dialog.showModal();
     form.elements.title.focus();
@@ -273,27 +244,19 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
 }
 
 const showEvent = setUpDialog($('#event-dialog'), {
-  switchName: 'kind', collection: 'events', noun: 'event',
+  collection: 'events', noun: 'event',
   collect(v, form) {
-    const birthday = v.kind === 'birthday';
     const title = v.title.trim();
-    if (!title) return 'Give it a name.';
+    const problem = (text) => { if (text.includes('last day')) $('details', form).open = true; return text; };
+    if (!title) return 'Give it a title.';
     if (!v.start) return 'Choose a date.';
-    const end = birthday || v.end === v.start ? '' : v.end;
-    if (end && end < v.start) return 'The end date is before the start date.';
-    const yearly = birthday || (v.kind === 'event' && form.elements.yearly.checked);
-    if (yearly && end && Date.parse(end) - Date.parse(v.start) > 300 * 864e5) return 'An event that repeats every year must be shorter than a year.';
-    const birthYear = birthday && v.birthYear ? Number(v.birthYear) : null;
-    if (birthYear !== null && !(birthYear >= 1900 && birthYear <= 2100)) return 'Write the birth year with four digits, such as 1990.';
-    const link = birthday ? '' : cleanLink(v.link);
-    if (!birthday && v.link.trim() && !link) return 'That link doesn’t look like a web address.';
-    return { title, kind: v.kind, start: v.start, end, yearly, birthYear, link, notes: v.notes.trim() };
+    const end = v.end === v.start ? '' : v.end;
+    if (end && end < v.start) return problem('The last day is before the date.');
+    const yearly = form.elements.yearly.checked;
+    if (yearly && end && Date.parse(end) - Date.parse(v.start) > 300 * 864e5) return problem('To repeat every year, the last day must be less than a year later.');
+    return { title, start: v.start, end, yearly };
   },
 });
-function openEvent(event, date) {
-  const t = today();
-  showEvent(event, { kind: 'event', start: date || (t.startsWith(String(year)) ? t : iso(year, 1, 1)) });
-}
 
 const showItem = setUpDialog($('#item-dialog'), {
   switchName: 'list', collection: 'items', noun: 'item',
@@ -309,7 +272,7 @@ const showItem = setUpDialog($('#item-dialog'), {
     };
   },
 });
-const openItem = (item) => showItem(item, { list: activeList });
+const openItem = (item) => showItem(item);
 
 /* ---------- start ---------- */
 async function refresh() {
@@ -358,10 +321,8 @@ $('#signout').addEventListener('click', () => {
   store.signOut();
   location.href = location.pathname;
 });
-$('#add').addEventListener('click', () => (tab === 'lists' ? openItem(null) : openEvent(null)));
 $('#year-prev').addEventListener('click', () => { year--; renderCalendar(); });
 $('#year-next').addEventListener('click', () => { year++; renderCalendar(); });
-$('#legend').append(...Object.entries(KINDS).map(([kind, name]) => el('span', {}, el('i', { class: `dot ${kind}` }), name)));
 function showTab(name) {
   tab = name;
   if (store) { render(); scrollTo(0, 0); }

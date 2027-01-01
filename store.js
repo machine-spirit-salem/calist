@@ -172,24 +172,24 @@ export class DemoStore {
     this.demo = true;
     let n = 0;
     const id = () => `demo-${n++}`;
-    const event = (title, kind, start, end = '', more = {}) =>
-      ({ id: id(), title, kind, start: `${y}-${start}`, end: end && `${y}-${end}`, yearly: kind === 'birthday', ...more });
+    const event = (title, start, end = '', yearly = false) =>
+      ({ id: id(), title, start: `${y}-${start}`, end: end && `${y}-${end}`, yearly });
     const item = (list, title, more = {}) => ({ id: id(), list, title, done: false, by: 'You', ...more });
     this.data = {
       version: 1,
       events: [
-        event('Мария', 'birthday', '02-11', '', { birthYear: 1994 }),
-        event('Ski weekend, Bansko', 'trip', '01-22', '01-24'),
-        event('Dentist', 'event', '03-09'),
-        event('Dad', 'birthday', '04-27', '', { birthYear: 1961 }),
-        event('Lisbon', 'trip', '05-14', '05-20'),
-        event('Our anniversary', 'event', '06-18', '', { yearly: true }),
-        event('Greece by car', 'trip', '07-27', '08-06'),
-        event('Ivan', 'birthday', '07-09'),
-        event('Wedding, Elena and Petar', 'event', '09-12'),
-        event('Car insurance', 'event', '10-05', '', { yearly: true }),
-        event('Grandma', 'birthday', '11-03', '', { birthYear: 1942 }),
-        event('New Year in Vienna', 'trip', '12-29', '12-31'),
+        event('Ski weekend, Bansko', '01-22', '01-24'),
+        event('Мария’s birthday', '02-11', '', true),
+        event('Dentist', '03-09'),
+        event('Dad’s birthday', '04-27', '', true),
+        event('Lisbon', '05-14', '05-20'),
+        event('Our anniversary', '06-18', '', true),
+        event('Ivan’s birthday', '07-09', '', true),
+        event('Greece by car', '07-27', '08-06'),
+        event('Wedding, Elena and Petar', '09-12'),
+        event('Car insurance', '10-05', '', true),
+        event('Grandma’s birthday', '11-03', '', true),
+        event('New Year in Vienna', '12-29', '12-31'),
       ],
       items: [
         item('buy', 'Desk lamp', { link: 'https://example.com/desk-lamp', price: '89 €' }),

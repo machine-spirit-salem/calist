@@ -6,8 +6,6 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 const pad = (n) => String(n).padStart(2, '0');
 export const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
 export const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
-/** 0 = Monday … 6 = Sunday */
-export const weekday = (y, m, d) => (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
 export const today = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth() + 1, t.getDate()); };
 
 /** Same day in another year; 29 February becomes 28 in shorter years. */
@@ -20,23 +18,19 @@ function moveToYear(date, year) {
 export function occurrences(data, year) {
   const first = iso(year, 1, 1), last = iso(year, 12, 31);
   const found = [];
-  const add = (source, type, kind, start, end, label) => {
-    if (start <= last && end >= first) found.push({ source, type, kind, start, end, label });
+  const add = (source, type, start, end) => {
+    if (start <= last && end >= first) found.push({ source, type, start, end });
   };
   for (const ev of data.events) {
     const end = ev.end || ev.start;
-    if (!ev.yearly) { add(ev, 'event', ev.kind, ev.start, end, ev.title); continue; }
+    if (!ev.yearly) { add(ev, 'event', ev.start, end); continue; }
     const span = Number(end.slice(0, 4)) - Number(ev.start.slice(0, 4));
-    for (const y of span ? [year - 1, year] : [year]) {
-      if (ev.birthYear && y < ev.birthYear) continue;
-      const age = ev.birthYear ? y - ev.birthYear : 0;
-      add(ev, 'event', ev.kind, moveToYear(ev.start, y), moveToYear(end, y + span), age ? `${ev.title} (${age})` : ev.title);
-    }
+    for (const y of span ? [year - 1, year] : [year]) add(ev, 'event', moveToYear(ev.start, y), moveToYear(end, y + span));
   }
   for (const item of data.items) {
-    if (item.list === 'attend' && item.date) add(item, 'item', 'attend', item.date, item.date, item.title);
+    if (item.list === 'attend' && item.date) add(item, 'item', item.date, item.date);
   }
-  return found.sort((a, b) => a.start.localeCompare(b.start) || a.label.localeCompare(b.label));
+  return found.sort((a, b) => a.start.localeCompare(b.start) || a.source.title.localeCompare(b.source.title));
 }
 
 /** Short text such as "14", "3–10", "27 Jul – 6 Aug". */

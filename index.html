@@ -47,12 +47,10 @@
       <span id="status" role="status"></span>
       <button type="button" class="icon" data-theme-switch><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
       <button type="button" class="quiet" id="signout">Sign out</button>
-      <button type="button" class="primary" id="add"></button>
     </div>
   </header>
 
   <section id="calendar">
-    <div class="legend" id="legend"></div>
     <div class="months" id="months"></div>
   </section>
 
@@ -65,21 +63,13 @@
 <dialog id="event-dialog">
   <form method="dialog" novalidate>
     <h2></h2>
-    <fieldset class="kinds">
-      <legend>Type</legend>
-      <label><input type="radio" name="kind" value="birthday"><span>Birthday</span></label>
-      <label><input type="radio" name="kind" value="trip"><span>Trip</span></label>
-      <label><input type="radio" name="kind" value="event"><span>Event</span></label>
-    </fieldset>
-    <label>Name <input name="title" maxlength="120" autocomplete="off"></label>
-    <div class="pair">
-      <label><span data-start-label>Starts</span> <input name="start" type="date"></label>
-      <label data-for="trip event">Ends (optional) <input name="end" type="date"></label>
-      <label data-for="birthday">Birth year (optional) <input name="birthYear" type="number" inputmode="numeric" min="1900" max="2100"></label>
-    </div>
-    <label class="check" data-for="event"><input name="yearly" type="checkbox"> Repeats every year</label>
-    <label data-for="trip event">Link (optional) <input name="link" inputmode="url" autocomplete="off"></label>
-    <label>Notes (optional) <textarea name="notes" rows="2" maxlength="2000"></textarea></label>
+    <label>Title <input name="title" maxlength="120" autocomplete="off"></label>
+    <label>Date <input name="start" type="date"></label>
+    <details class="more">
+      <summary>More options</summary>
+      <label class="check"><input name="yearly" type="checkbox"> Repeats every year</label>
+      <label>Last day, if it’s longer than one day <input name="end" type="date"></label>
+    </details>
     <p class="error" role="alert" hidden></p>
     <div class="actions">
       <button type="button" class="danger" data-delete>Delete</button>
