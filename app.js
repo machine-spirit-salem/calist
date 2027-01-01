@@ -1,8 +1,9 @@
-import { GitHubStore, DemoStore } from './store.js?v=16';
-import { Attachments, fileButton, setUpViewer } from './files.js?v=16';
-import { setUpPicker, showDates } from './picker.js?v=16';
-import { updateIfNeeded } from './update.js?v=16';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=16';
+import { GitHubStore, DemoStore } from './store.js?v=17';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=17';
+import { setUpPicker, showDates } from './picker.js?v=17';
+import { titleOf } from './titles.js?v=17';
+import { updateIfNeeded } from './update.js?v=17';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=17';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -268,6 +269,7 @@ $('#quick').addEventListener('submit', async (e) => {
   if (withFiles) { for (const c of form.elements) c.disabled = true; } else { clear(); input.focus(); }
   try {
     if (withFiles) item.files = await quickFiles.upload((t) => status(t, { keep: true }));
+    if (link) { status('Getting the title…', { keep: true }); item.title = await titleOf(link) || title; }
     activeList = list; // on a phone, show the list it went to
     await save((d) => { if (!d.items.some((i) => i.id === item.id)) d.items.unshift(item); }, `Add: ${item.title}`);
     if (withFiles) clear();
@@ -314,6 +316,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     const message = `${current ? 'Edit' : 'Add'}: ${record.title}`;
     if (!files) { run(async () => (d) => put(d[collection], record), message, []); return; }
     run(async () => {
+      if (record.link && !values.title.trim()) record.title = await titleOf(record.link) || record.title;
       const added = await files.upload((text) => { submit.textContent = text; });
       submit.textContent = 'Saving…';
       const gone = files.removed.map((f) => f.id);
