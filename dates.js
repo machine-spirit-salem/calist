@@ -48,6 +48,14 @@ export function weekDaysText(days) {
 /** "18:00–19:30", "18:00", or '' for an event without hours. */
 export const hoursOf = (ev) => (ev.startTime ? ev.startTime + (ev.endTime ? `–${ev.endTime}` : '') : '');
 
+/** How long an event lasts, such as "1h" or "1.5h". An end before the start is on the next day. */
+export function lengthOf(ev) {
+  if (!ev.startTime || !ev.endTime) return '';
+  const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const length = (minutes(ev.endTime) - minutes(ev.startTime) + 1440) % 1440 || 1440;
+  return `${Math.round(length / 60 * 100) / 100}h`;
+}
+
 export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 /** Every start date of an event that could matter for the given year. */

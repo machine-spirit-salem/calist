@@ -82,8 +82,9 @@ button:disabled { opacity: .6; cursor: default; }
 .day .of { margin-left: 5px; }
 .day .plus { width: 30px; height: 30px; margin: -4px -8px -4px 0; font-size: 20px; }
 .day .events { margin-top: 4px; }
-.day .events time { display: block; margin: 0; color: inherit; font-size: 13px; font-weight: 650; }
+.day .events time { display: block; white-space: normal; margin: 0; color: inherit; font-size: 13px; font-weight: 650; }
 .day .events { display: grid; gap: 4px; }
+.day .events time small { font-size: inherit; font-weight: 400; }
 .day .events li { margin: 0 -8px; border-radius: 7px; background: var(--nobody); color: var(--on-nobody); }
 .day .events button { width: 100%; margin: 0; font-size: 14.5px; padding: 5px 8px; line-height: 1.3; border-radius: 7px; }
 .day .events .kyle { background: var(--kyle); color: var(--on-person); }

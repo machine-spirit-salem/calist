@@ -1,7 +1,7 @@
-import { GitHubStore, DemoStore } from './store.js?v=14';
-import { Attachments, fileButton, setUpViewer } from './files.js?v=14';
-import { updateIfNeeded } from './update.js?v=14';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js?v=14';
+import { GitHubStore, DemoStore } from './store.js?v=15';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=15';
+import { updateIfNeeded } from './update.js?v=15';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=15';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -86,6 +86,7 @@ const plusButton = (label, start, annual) => el('button', {
 /** In a day, the hours come first. In a month, the date comes first and the hours last. */
 const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...found.map((o) => {
   const hours = hoursOf(o.source);
+  const length = lengthOf(o.source);
   const look = [o.end < now && 'past', !inMonth && (PEOPLE[o.source.person] ? o.source.person : 'nobody')].filter(Boolean).join(' ');
   return el('li', { class: look }, el('button', {
     type: 'button',
@@ -93,7 +94,7 @@ const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...foun
     onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
   },
   inMonth && el('b', { class: o.when && 'when' }, o.when || spanText(o.start, o.end)),
-  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, inMonth && hours && el('time', {}, hours))));
+  el('span', {}, !inMonth && hours && el('time', {}, hours, length && el('small', {}, ` (${length})`)), o.source.title, inMonth && hours && el('time', {}, hours))));
 }));
 
 /** In a month box, something that repeats daily or weekly gets one line instead of one per day. */
