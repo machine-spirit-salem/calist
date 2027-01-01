@@ -24,11 +24,12 @@ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 const drop = (key) => { try { localStorage.removeItem(key); } catch { /* ignore */ } };
 
 /* ---------- text <-> base64, safe for Cyrillic ---------- */
-function encode(text) {
+function encodeBytes(bytes) {
   let binary = '';
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);
 }
+const encode = (text) => encodeBytes(new TextEncoder().encode(text));
 function decode(base64) {
   const binary = atob(base64.replace(/\s/g, ''));
   return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
@@ -40,6 +41,7 @@ export class GitHubStore {
     this.sha = null;
     this.data = null;
     this.queue = Promise.resolve();
+    this.opened = new Map(); // attachments opened since the page was loaded
   }
 
   static savedSession() { return read(SESSION_KEY); }
@@ -77,6 +79,7 @@ export class GitHubStore {
           Accept: 'application/vnd.github+json',
           'X-GitHub-Api-Version': '2022-11-28',
           Authorization: `Bearer ${this.session.token}`,
+          ...options.headers,
         },
       });
     } catch {
@@ -127,6 +130,55 @@ export class GitHubStore {
 
   load() {
     return this.enqueue(async () => { await this.fetchLatest(); return this.data; });
+  }
+
+  /** Uploads one attachment and returns what an event or item needs to remember about it. */
+  async addFile(file) {
+    let bytes;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { throw new StoreError(`Can’t read ${file.name}. Remove it and attach it again.`); }
+    const id = crypto.randomUUID();
+    const ending = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1].toLowerCase();
+    const path = `files/${id}${ending ? `.${ending}` : ''}`;
+    const body = JSON.stringify({ message: `Attach: ${file.name} (${this.name})`, content: encodeBytes(bytes) });
+    return this.enqueue(async () => {
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        const response = await this.request(`${API}/contents/${path}`, { method: 'PUT', body });
+        if (response.status === 409) { await new Promise((done) => setTimeout(done, 400 * attempt)); continue; }
+        if (response.status === 404) throw new StoreError('This access key can’t save. It needs “Contents: Read and write” for calist-data.');
+        if (response.status === 413 || response.status === 422) throw new StoreError(`GitHub didn’t accept ${file.name}. It may be too large.`);
+        await this.expectOk(response);
+        const { sha } = (await response.json()).content;
+        return { id, name: file.name, size: file.size, type: file.type, path, sha };
+      }
+      throw new StoreError('GitHub is busy. Try again in a moment.');
+    });
+  }
+
+  async readFile({ path, name }) {
+    if (!this.opened.has(path)) {
+      const response = await this.request(`${API}/contents/${path}`, { headers: { Accept: 'application/vnd.github.raw+json' } });
+      if (response.status === 404) throw new StoreError(`${name} is no longer there.`);
+      await this.expectOk(response);
+      this.opened.set(path, await response.blob());
+    }
+    return this.opened.get(path);
+  }
+
+  /**
+   * Tidies up files nothing points to any more. It checks the newest data first, so a file in use is never deleted.
+   * If it fails, nothing is lost: only an unused file stays behind.
+   */
+  removeFiles(files) {
+    this.enqueue(async () => {
+      await this.fetchLatest();
+      const used = new Set([...this.data.events, ...this.data.items].flatMap((r) => r.files || []).map((f) => f.id));
+      for (const { id, path, sha, name } of files) {
+        if (used.has(id)) continue;
+        await this.request(`${API}/contents/${path}`, {
+          method: 'DELETE', body: JSON.stringify({ message: `Remove file: ${name} (${this.name})`, sha }),
+        });
+      }
+    }).catch(() => {});
   }
 
   /**
@@ -215,4 +267,12 @@ export class DemoStore {
   async load() { return this.data; }
   async change(apply) { const next = structuredClone(this.data); apply(next); this.data = next; return next; }
   signOut() {}
+  files = new Map();
+  async addFile(file) {
+    const id = crypto.randomUUID();
+    this.files.set(id, file);
+    return { id, name: file.name, size: file.size, type: file.type, path: id };
+  }
+  async readFile({ id }) { return this.files.get(id); }
+  removeFiles() {}
 }

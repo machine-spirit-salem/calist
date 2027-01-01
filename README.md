@@ -34,6 +34,8 @@ Never put a key or any personal data in this repository.
 - `app.js`: calendar, lists and the add/edit windows
 - `dates.js`: date calculations
 - `theme.js`: light and dark theme
+- `files.js`: attachments (kept in the `files` folder of `calist-data`, up to 20 MB each)
+- `update.js`, `version.json`: make open copies update themselves; raise the number in both with each change
 - `store.js`: sign-in, loading and saving (the data repository's name is at the top)
 
 There is no build step. Add `?demo` to the address to look around with sample data.

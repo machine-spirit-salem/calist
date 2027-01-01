@@ -1,4 +1,6 @@
 import { GitHubStore, DemoStore } from './store.js';
+import { Attachments, clipMark, fileButton, setUpViewer } from './files.js';
+import { updateIfNeeded } from './update.js';
 import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js';
 
 const LISTS = {
@@ -72,6 +74,9 @@ function status(text, { error = false, keep = false } = {}) {
   if (text && !keep) statusTimer = setTimeout(() => { node.textContent = ''; }, error ? 9000 : 2000);
 }
 
+const openFile = setUpViewer($('#file-dialog'), () => store);
+const attachments = (box) => new Attachments(box, { open: openFile, getStore: () => store });
+
 /* ---------- calendars ---------- */
 // The weekly calendar shows every event. The annual one leaves out events added in the weekly one (annual: false).
 const plusButton = (label, start, annual) => el('button', {
@@ -87,7 +92,7 @@ const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...foun
     onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
   },
   inMonth && el('b', { class: o.when && 'when' }, o.when || spanText(o.start, o.end)),
-  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, inMonth && hours && el('time', {}, hours))));
+  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, clipMark(o.source.files), inMonth && hours && el('time', {}, hours))));
 }));
 
 /** In a month box, something that repeats daily or weekly gets one line instead of one per day. */
@@ -193,7 +198,8 @@ function itemRow(item) {
     el('div', { class: 'what' },
       link ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, item.title) : el('span', { class: 'title' }, item.title),
       facts.length > 0 && el('small', {}, facts.join(' · ')),
-      item.notes && el('p', {}, item.notes)),
+      item.notes && el('p', {}, item.notes),
+      item.files?.length > 0 && el('div', { class: 'item-files' }, ...item.files.map((f) => fileButton(f, openFile)))),
     el('button', { type: 'button', class: 'quiet', 'aria-label': `Edit ${item.title}`, onclick: () => openItem(item) }, 'Edit'));
 }
 
@@ -212,7 +218,9 @@ function render() {
 }
 
 /* ---------- saving ---------- */
+let saving = 0;
 async function save(apply, message) {
+  saving++;
   status('Saving…', { keep: true });
   try {
     data = await store.change(apply, message);
@@ -221,7 +229,7 @@ async function save(apply, message) {
   } catch (error) {
     status('Not saved', { error: true });
     throw error;
-  }
+  } finally { saving--; }
 }
 
 function put(collection, record) {
@@ -236,32 +244,42 @@ async function toggleDone(item, done) {
   } catch (error) { render(); status(error.message, { error: true }); }
 }
 
+const quickFiles = attachments($('#quick'));
 $('#quick').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const { text: input, list: choice } = e.currentTarget.elements;
+  const form = e.currentTarget;
+  const { text: input, list: choice } = form.elements;
+  const button = $('[type=submit]', form);
   const text = input.value.trim();
   const list = choice.value;
-  if (!text) { input.focus(); return; }
+  if (button.disabled) return;
+  if (!text && !quickFiles.pending) { input.focus(); return; }
   const link = cleanLink(text);
-  const item = { id: crypto.randomUUID(), list, title: link ? nameFromLink(link) : text.slice(0, 200), link, done: false, by: store.name };
-  input.value = '';
-  choice.value = 'unsorted';
-  input.focus();
+  // With files only, the first file gives the name: "ticket.pdf" → "ticket".
+  const title = link ? nameFromLink(link) : (text || quickFiles.added[0].file.name.replace(/\.[^.]+$/, '')).slice(0, 200);
+  const item = { id: crypto.randomUUID(), list, title, link, done: false, by: store.name };
+  const withFiles = quickFiles.pending > 0;
+  // Without files, clear the bar at once so the next item can be typed while this one is saved.
+  const clear = () => { input.value = ''; choice.value = 'unsorted'; quickFiles.reset(); };
+  if (withFiles) { for (const c of form.elements) c.disabled = true; } else { clear(); input.focus(); }
   try {
+    if (withFiles) item.files = await quickFiles.upload((t) => status(t, { keep: true }));
     activeList = list; // on a phone, show the list it went to
     await save((d) => { if (!d.items.some((i) => i.id === item.id)) d.items.unshift(item); }, `Add: ${item.title}`);
+    if (withFiles) clear();
   } catch (error) {
-    if (!input.value) { input.value = text; choice.value = list; }
+    if (!withFiles && !input.value) { input.value = text; choice.value = list; }
     status(error.message, { error: true });
-  }
+  } finally { for (const c of form.elements) c.disabled = false; }
 });
 
 /* ---------- add / edit windows ---------- */
 function setUpDialog(dialog, { switchName, collect, collection, noun }) {
   const form = $('form', dialog);
-  const errorLine = $('.error', form);
+  const errorLine = $('.error:not(.file-problem)', form);
   const deleteButton = $('[data-delete]', form);
   const submit = $('[type=submit]', form);
+  const files = attachments($('.attach', form));
   let current = null;
 
   const showError = (text) => { errorLine.textContent = text; errorLine.hidden = !text; };
@@ -269,10 +287,15 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     const chosen = form.elements[switchName]?.value;
     for (const part of $$('[data-for]', form)) part.hidden = !part.dataset.for.split(' ').includes(chosen);
   };
-  const busy = (on) => { for (const b of $$('button', form)) b.disabled = on; submit.textContent = on ? 'Saving…' : 'Save'; };
-  const run = async (apply, message) => {
+  const busy = (on) => { for (const b of $$('button, input[type=file]', form)) b.disabled = on; submit.textContent = on ? 'Saving…' : 'Save'; };
+  const run = async (prepare, message, unused) => {
     busy(true); showError('');
-    try { await save(apply, message); dialog.close(); } catch (error) { showError(error.message); } finally { busy(false); }
+    try {
+      await save(await prepare(), message);
+      if (unused.length) store.removeFiles(unused);
+      files.reset();
+      dialog.close();
+    } catch (error) { showError(error.message); } finally { busy(false); }
   };
 
   form.addEventListener('change', fit);
@@ -284,19 +307,38 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     const result = collect(values, form);
     if (typeof result === 'string') { showError(result); return; }
     const record = { ...result, id: current?.id || crypto.randomUUID(), by: current?.by || store.name };
-    run((d) => put(d[collection], record), `${current ? 'Edit' : 'Add'}: ${record.title}`);
+    run(async () => {
+      const added = await files.upload((text) => { submit.textContent = text; });
+      submit.textContent = 'Saving…';
+      const gone = files.removed.map((f) => f.id);
+      return (d) => {
+        // Start from the files saved now, in case the other person attached something in the meantime.
+        const now = d[collection].find((r) => r.id === record.id)?.files || [];
+        const fresh = added.filter((f) => !now.some((n) => n.id === f.id));
+        put(d[collection], { ...record, files: [...now.filter((f) => !gone.includes(f.id)), ...fresh] });
+      };
+    }, `${current ? 'Edit' : 'Add'}: ${record.title}`, files.removed);
   });
   deleteButton.addEventListener('click', () => {
     if (!deleteButton.dataset.sure) { deleteButton.dataset.sure = '1'; deleteButton.textContent = current.repeat ? 'Delete all repeats?' : 'Really delete?'; return; }
-    const { id, title } = current;
-    run((d) => { d[collection] = d[collection].filter((r) => r.id !== id); }, `Delete: ${title}`);
+    const { id, title, files: unused = [] } = current;
+    run(async () => (d) => { d[collection] = d[collection].filter((r) => r.id !== id); }, `Delete: ${title}`, unused);
+  });
+
+  // Files that were uploaded but never saved with anything are removed again.
+  dialog.addEventListener('close', () => {
+    const stray = files.added.filter((a) => a.saved).map((a) => a.saved);
+    if (stray.length) store?.removeFiles(stray);
+    files.reset();
   });
 
   return (record, defaults) => {
     current = record;
     form.reset();
+    files.reset(record?.files);
     showError('');
     const values = { ...defaults, ...record };
+    delete values.files;
     for (const [key, value] of Object.entries(values)) {
       const field = form.elements[key];
       if (!field) continue;
@@ -381,8 +423,12 @@ const showItem = setUpDialog($('#item-dialog'), {
 const openItem = (item) => showItem(item);
 
 /* ---------- start ---------- */
+/** True while someone is typing or choosing files, so an update never throws that away. */
+const busyNow = () => Boolean($('dialog[open]') || $('#quick [name=text]').value || quickFiles.pending || saving);
+
 async function refresh() {
   if (!store || store.demo || document.hidden) return;
+  updateIfNeeded(busyNow);
   try {
     const latest = await store.load();
     if (drawnOn !== today() || JSON.stringify(latest) !== JSON.stringify(data)) { data = latest; render(); }

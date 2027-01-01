@@ -116,6 +116,33 @@ input[type=checkbox] { width: 20px; height: 20px; margin: 1px 0 0; flex: none; a
 details { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
 summary { cursor: pointer; color: var(--soft); }
 
+/* attachments */
+.clip { flex: none; vertical-align: -3px; }
+.has-files { margin-left: 5px; }
+.pick { position: relative; display: inline-flex !important; align-items: center; gap: 7px; color: var(--soft); border-radius: 8px; cursor: pointer; }
+.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; padding: 0 !important; }
+.pick:hover { color: var(--ink); }
+.pick:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.attach .pick { padding: 6px 2px; }
+.files li { display: flex; align-items: center; gap: 4px; }
+.files .quiet { flex: none; font-size: 20px; line-height: 1; padding: 6px 11px; }
+.file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; padding: 6px 8px; font-size: 14px; text-align: left; overflow-wrap: anywhere; }
+.files .file { flex: 1; }
+.item-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.item-files .file { background: var(--page); }
+.file:is(button):hover { background: var(--press); }
+#quick { flex-wrap: wrap; }
+#quick .pick { background: var(--card); color: var(--soft); border: 1px solid var(--line); padding: 0 11px; }
+#quick .files, #quick .file-problem { flex-basis: 100%; }
+#quick .files:not([hidden]) { background: var(--card); border-radius: 8px; padding: 4px; }
+#quick .file-problem { background: var(--card); border-radius: 8px; padding: 8px 12px; }
+#file-dialog { width: min(900px, calc(100vw - 24px)); }
+#file-dialog h2 { overflow-wrap: anywhere; margin-bottom: 10px; }
+#file-dialog img { display: block; max-width: 100%; max-height: calc(100dvh - 210px); margin: auto; border-radius: 8px; }
+#file-dialog .actions { margin-top: 16px; }
+.button { border-radius: 8px; padding: 8px 14px; text-decoration: none; color: inherit; }
+.button.primary { color: var(--page); }
+
 /* windows */
 dialog { border: 0; border-radius: 14px; background: var(--card); color: var(--ink); padding: 22px; width: min(460px, calc(100vw - 24px)); box-shadow: 0 20px 60px #0005; }
 dialog::backdrop { background: #0b101880; }
@@ -147,7 +174,7 @@ textarea { resize: vertical; }
 @media (max-width: 1100px) { .months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .months { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1250px) { .columns { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 1000px) { .tabs a span { display: none; } }
+@media (max-width: 1200px) { .tabs a span { display: none; } }
 @media (max-width: 820px) {
   .weekdays { display: none; }
   #weeks { grid-auto-rows: auto; gap: 14px; }
@@ -184,6 +211,8 @@ textarea { resize: vertical; }
   .month { min-height: 92px; }
   input:not([type=checkbox], [type=radio]), textarea, select { font-size: 16px; }
   .quick { margin: 4px 0 12px; }
+  #quick > input { flex-basis: 100%; }
+  #quick select { flex: 1; }
   .kinds { gap: 4px; }
   .kinds label { flex: auto; }
   .kinds span { padding: 8px 3px; font-size: 13px; white-space: nowrap; }
