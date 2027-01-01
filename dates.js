@@ -11,12 +11,13 @@ export function addDays(date, days) {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
+/** 0 = Monday … 6 = Sunday */
+export const weekdayOf = (date) => (new Date(`${date}T00:00Z`).getUTCDay() + 6) % 7;
 /** The full weeks (Monday to Sunday) that cover a month, each a list of seven dates. */
 export function weeksOf(year, month) {
   const first = iso(year, month, 1), last = iso(year, month, daysIn(year, month));
-  const monday = (new Date(`${first}T00:00Z`).getUTCDay() + 6) % 7;
   const weeks = [];
-  for (let day = addDays(first, -monday); day <= last; day = addDays(day, 7)) {
+  for (let day = addDays(first, -weekdayOf(first)); day <= last; day = addDays(day, 7)) {
     weeks.push(Array.from({ length: 7 }, (_, i) => addDays(day, i)));
   }
   return weeks;
@@ -29,23 +30,58 @@ function moveToYear(date, year) {
   return iso(year, m, Math.min(d, daysIn(year, m)));
 }
 
-/** Everything that touches the given year, sorted by date. */
+/** How an event repeats: '', 'day', 'week', 'month' or 'year'. Older events only had "yearly". */
+export const repeatOf = (ev) => ev.repeat ?? (ev.yearly ? 'year' : '');
+
+/** "18:00–19:30", "18:00", or '' for an event without hours. */
+export const hoursOf = (ev) => (ev.startTime ? ev.startTime + (ev.endTime ? `–${ev.endTime}` : '') : '');
+
+export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/** Every start date of an event that could matter for the given year. */
+function* startsOf(ev, year, length) {
+  const repeat = repeatOf(ev);
+  const last = iso(year, 12, 31);
+  if (!repeat) { yield ev.start; return; }
+  if (repeat === 'year') {
+    for (let y = year - 1; y <= year; y++) yield moveToYear(ev.start, y);
+    return;
+  }
+  const from = addDays(iso(year, 1, 1), -length);
+  if (repeat === 'month') {
+    const day = Number(ev.start.slice(8));
+    for (let i = -1; i < 12; i++) {
+      const y = i < 0 ? year - 1 : year, m = i < 0 ? 12 : i + 1;
+      const date = iso(y, m, Math.min(day, daysIn(y, m))); // the 31st becomes the last day of shorter months
+      if (date >= ev.start) yield date;
+    }
+    return;
+  }
+  const step = repeat === 'week' ? 7 : 1;
+  const skip = Math.max(0, Math.ceil(daysBetween(ev.start, from) / step)) * step;
+  for (let date = addDays(ev.start, skip); date <= last; date = addDays(date, step)) yield date;
+}
+
+/** Everything that touches the given year, sorted by date and hour. */
 export function occurrences(data, year) {
   const first = iso(year, 1, 1), last = iso(year, 12, 31);
   const found = [];
-  const add = (source, type, start, end) => {
-    if (start <= last && end >= first) found.push({ source, type, start, end });
-  };
   for (const ev of data.events) {
-    const end = ev.end || ev.start;
-    if (!ev.yearly) { add(ev, 'event', ev.start, end); continue; }
-    const span = Number(end.slice(0, 4)) - Number(ev.start.slice(0, 4));
-    for (const y of span ? [year - 1, year] : [year]) add(ev, 'event', moveToYear(ev.start, y), moveToYear(end, y + span));
+    const length = ev.end ? daysBetween(ev.start, ev.end) : 0;
+    for (const start of startsOf(ev, year, length)) {
+      if (ev.until && repeatOf(ev) && start > ev.until) continue;
+      const end = length ? addDays(start, length) : start;
+      if (start <= last && end >= first) found.push({ source: ev, type: 'event', start, end });
+    }
   }
   for (const item of data.items) {
-    if (item.list === 'attend' && item.date) add(item, 'item', item.date, item.date);
+    if (item.list === 'attend' && item.date >= first && item.date <= last) {
+      found.push({ source: item, type: 'item', start: item.date, end: item.date });
+    }
   }
-  return found.sort((a, b) => a.start.localeCompare(b.start) || a.source.title.localeCompare(b.source.title));
+  return found.sort((a, b) => a.start.localeCompare(b.start)
+    || (a.source.startTime || '').localeCompare(b.source.startTime || '')
+    || a.source.title.localeCompare(b.source.title));
 }
 
 /** Short text such as "14", "3–10", "27 Jul – 6 Aug". */

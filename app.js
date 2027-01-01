@@ -1,5 +1,5 @@
 import { GitHubStore, DemoStore } from './store.js';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, today, occurrences, spanText, longDate } from './dates.js';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -71,13 +71,31 @@ function status(text, { error = false, keep = false } = {}) {
 
 /* ---------- calendars: both show the same events ---------- */
 const plusButton = (label, start) => el('button', {
-  type: 'button', class: 'plus', title: 'Add event', 'aria-label': label, onclick: () => showEvent(null, { start }),
+  type: 'button', class: 'plus', title: 'Add event', 'aria-label': label, onclick: () => openEvent(null, { start }),
 }, '+');
 
-const eventList = (found, now, withDates) => el('ul', { class: 'events' }, ...found.map((o) => el('li', {}, el('button', {
-  type: 'button', class: o.end < now ? 'past' : '',
-  onclick: () => (o.type === 'item' ? openItem(o.source) : showEvent(o.source)),
-}, withDates && el('b', {}, spanText(o.start, o.end)), el('span', {}, o.source.title)))));
+/** In a day, the hours come first. In a month, the date comes first and the hours last. */
+const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...found.map((o) => {
+  const hours = hoursOf(o.source);
+  return el('li', {}, el('button', {
+    type: 'button', class: o.end < now ? 'past' : '',
+    onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
+  },
+  inMonth && el('b', {}, o.when || spanText(o.start, o.end)),
+  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, inMonth && hours && el('time', {}, hours))));
+}));
+
+/** In a month box, something that repeats daily or weekly gets one line instead of one per day. */
+function foldRepeats(found) {
+  const single = [], folded = new Map();
+  for (const o of found) {
+    const repeat = o.type === 'event' ? repeatOf(o.source) : '';
+    if (repeat !== 'day' && repeat !== 'week') single.push(o);
+    else if (folded.has(o.source.id)) folded.get(o.source.id).end = o.end;
+    else folded.set(o.source.id, { ...o, when: repeat === 'day' ? 'Every day' : `Every ${WEEKDAYS[weekdayOf(o.start)].slice(0, 3)}` });
+  }
+  return [...single, ...folded.values()];
+}
 
 function renderCalendar() {
   const all = occurrences(data, year);
@@ -90,7 +108,7 @@ function renderCalendar() {
       el('header', {},
         el('h2', {}, name),
         plusButton(`Add event in ${name}`, current ? now : from)),
-      eventList(mine, now, true));
+      eventList(foldRepeats(mine), now, true));
   }));
 }
 
@@ -264,7 +282,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     run((d) => put(d[collection], record), `${current ? 'Edit' : 'Add'}: ${record.title}`);
   });
   deleteButton.addEventListener('click', () => {
-    if (!deleteButton.dataset.sure) { deleteButton.dataset.sure = '1'; deleteButton.textContent = 'Really delete?'; return; }
+    if (!deleteButton.dataset.sure) { deleteButton.dataset.sure = '1'; deleteButton.textContent = current.repeat ? 'Delete all repeats?' : 'Really delete?'; return; }
     const { id, title } = current;
     run((d) => { d[collection] = d[collection].filter((r) => r.id !== id); }, `Delete: ${title}`);
   });
@@ -284,7 +302,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     deleteButton.textContent = 'Delete';
     delete deleteButton.dataset.sure;
     const more = $('details', form);
-    if (more) more.open = Boolean(record?.yearly || record?.end);
+    if (more) more.open = Boolean(record?.end);
     fit();
     dialog.showModal();
     form.elements.title.focus();
@@ -292,19 +310,42 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
 }
 
 const showEvent = setUpDialog($('#event-dialog'), {
-  collection: 'events', noun: 'event',
+  switchName: 'repeat', collection: 'events', noun: 'event',
   collect(v, form) {
     const title = v.title.trim();
-    const problem = (text) => { if (text.includes('last day')) $('details', form).open = true; return text; };
     if (!title) return 'Give it a title.';
     if (!v.start) return 'Choose a date.';
+    const { startTime, endTime, repeat } = v;
+    for (const name of ['startTime', 'endTime']) if (form.elements[name].validity.badInput) return 'Finish typing the hour, or clear it.';
+    if (endTime && !startTime) return 'Choose a start hour too.';
+    // An event stays within its day; 00:00 as the end means midnight.
+    if (endTime && endTime !== '00:00' && endTime <= startTime) return 'The end hour must be after the start hour.';
     const end = v.end === v.start ? '' : v.end;
-    if (end && end < v.start) return problem('The last day is before the date.');
-    const yearly = form.elements.yearly.checked;
-    if (yearly && end && Date.parse(end) - Date.parse(v.start) > 300 * 864e5) return problem('To repeat every year, the last day must be less than a year later.');
-    return { title, start: v.start, end, yearly };
+    const length = end ? daysBetween(v.start, end) : 0;
+    if (length < 0) return 'The last day is before the date.';
+    if (end && startTime) return 'Hours are for one-day events. Clear the hours or the last day.';
+    if (end && repeat && length >= { day: 1, week: 7, month: 28, year: 300 }[repeat]) return 'It’s too long to repeat that often.';
+    const until = repeat ? v.until : '';
+    if (until && until < v.start) return '“Repeat until” is before the date.';
+    return { title, start: v.start, end, startTime, endTime, repeat, until, yearly: repeat === 'year' };
   },
 });
+const openEvent = (event, defaults) => {
+  endTouched = Boolean(event?.startTime);
+  showEvent(event && { ...event, repeat: repeatOf(event) }, defaults);
+};
+
+// Choosing a start hour suggests an end one hour later, until you set the end yourself.
+let endTouched = false;
+{
+  const { startTime, endTime } = $('#event-dialog form').elements;
+  endTime.addEventListener('input', () => { endTouched = true; });
+  startTime.addEventListener('input', () => {
+    if (endTouched) return;
+    const [h, m] = startTime.value.split(':');
+    endTime.value = startTime.value ? (h === '23' ? '00:00' : `${String(Number(h) + 1).padStart(2, '0')}:${m}`) : '';
+  });
+}
 
 const showItem = setUpDialog($('#item-dialog'), {
   switchName: 'list', collection: 'items', noun: 'item',

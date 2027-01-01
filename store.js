@@ -172,15 +172,18 @@ export class DemoStore {
     this.demo = true;
     let n = 0;
     const id = () => `demo-${n++}`;
-    const event = (title, start, end = '', yearly = false) =>
-      ({ id: id(), title, start: `${y}-${start}`, end: end && `${y}-${end}`, yearly });
+    const event = (title, start, end = '', yearly = false, more = {}) =>
+      ({ id: id(), title, start: `${y}-${start}`, end: end && `${y}-${end}`, yearly, ...more });
     const item = (list, title, more = {}) => ({ id: id(), list, title, done: false, by: 'You', ...more });
     this.data = {
       version: 1,
       events: [
         event('Ski weekend, Bansko', '01-22', '01-24'),
         event('Мария’s birthday', '02-11', '', true),
-        event('Dentist', '03-09'),
+        event('Dentist', '03-09', '', false, { startTime: '10:30', endTime: '11:15' }),
+        event('Yoga', '01-05', '', false, { startTime: '18:30', endTime: '19:30', repeat: 'week' }),
+        event('Dinner with friends', '01-08', '', false, { startTime: '20:00', endTime: '22:30' }),
+        event('Pay rent', '01-15', '', false, { repeat: 'month' }),
         event('Dad’s birthday', '04-27', '', true),
         event('Lisbon', '05-14', '05-20'),
         event('Our anniversary', '06-18', '', true),

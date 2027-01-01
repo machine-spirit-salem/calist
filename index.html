@@ -82,10 +82,23 @@
     <h2></h2>
     <label>Title <input name="title" maxlength="120" autocomplete="off"></label>
     <label>Date <input name="start" type="date"></label>
+    <div class="pair">
+      <label>Start hour <input name="startTime" type="time"></label>
+      <label>End hour <input name="endTime" type="time"></label>
+    </div>
+    <label>Repeat
+      <select name="repeat">
+        <option value="">Doesn’t repeat</option>
+        <option value="day">Every day</option>
+        <option value="week">Every week</option>
+        <option value="month">Every month</option>
+        <option value="year">Every year</option>
+      </select>
+    </label>
+    <label data-for="day week month year">Repeat until (optional) <input name="until" type="date"></label>
     <details class="more">
-      <summary>More options</summary>
-      <label class="check"><input name="yearly" type="checkbox"> Repeats every year</label>
-      <label>Last day, if it’s longer than one day <input name="end" type="date"></label>
+      <summary>Trip or longer than one day</summary>
+      <label>Last day <input name="end" type="date"></label>
     </details>
     <p class="error" role="alert" hidden></p>
     <div class="actions">
