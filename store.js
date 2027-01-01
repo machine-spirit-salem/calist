@@ -194,6 +194,8 @@ export class DemoStore {
       items: [
         item('unsorted', 'Small restaurant near the park', { link: 'https://example.com/restaurant' }),
         item('unsorted', 'Gift idea: pottery class'),
+        item('todo', 'Renew passport', { notes: 'Needs a new photo' }),
+        item('todo', 'Fix the balcony door'),
         item('buy', 'Desk lamp', { link: 'https://example.com/desk-lamp', price: '89 €' }),
         item('buy', 'Walking shoes', { link: 'https://example.com/shoes', notes: 'Size 43, wait for the spring sale' }),
         item('buy', 'Coffee grinder', { done: true }),

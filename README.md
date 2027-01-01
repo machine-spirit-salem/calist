@@ -3,7 +3,7 @@
 A private year calendar and shared lists for two people.
 
 - **Calendar:** 12 month boxes on one page. The plus button in a box adds an event with a title and a date.
-- **Lists:** Unsorted, To buy, To attend, To watch. New items go to Unsorted unless a list is chosen. Dated "To attend" items also show in the calendar.
+- **Lists:** Unsorted, To do, To get, To attend, To watch. New items go to Unsorted unless a list is chosen. Dated "To attend" items also show in the calendar.
 
 ## How it works
 

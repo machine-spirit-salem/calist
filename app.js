@@ -3,7 +3,8 @@ import { MONTHS, iso, daysIn, today, occurrences, spanText, longDate } from './d
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
-  buy: { name: 'To buy', empty: 'Nothing to buy yet.', done: 'Bought' },
+  todo: { name: 'To do', empty: 'Nothing to do yet.', done: 'Done' },
+  buy: { name: 'To get', empty: 'Nothing to get yet.', done: 'Got' },
   attend: { name: 'To attend', empty: 'No plans yet.', done: 'Attended' },
   watch: { name: 'To watch', empty: 'Nothing to watch yet.', done: 'Watched' },
 };
