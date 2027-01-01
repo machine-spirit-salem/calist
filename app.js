@@ -1,7 +1,7 @@
-import { GitHubStore, DemoStore } from './store.js';
-import { Attachments, clipMark, fileButton, setUpViewer } from './files.js';
-import { updateIfNeeded } from './update.js';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js';
+import { GitHubStore, DemoStore } from './store.js?v=13';
+import { Attachments, clipMark, fileButton, setUpViewer } from './files.js?v=13';
+import { updateIfNeeded } from './update.js?v=13';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, daysBetween, spanText, longDate } from './dates.js?v=13';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -86,13 +86,16 @@ const plusButton = (label, start, annual) => el('button', {
 /** In a day, the hours come first. In a month, the date comes first and the hours last. */
 const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...found.map((o) => {
   const hours = hoursOf(o.source);
-  return el('li', {}, el('button', {
-    type: 'button', class: [o.end < now && 'past', !inMonth && (PEOPLE[o.source.person] ? o.source.person : 'nobody')].filter(Boolean).join(' '),
+  const files = o.source.files || [];
+  const look = [o.end < now && 'past', !inMonth && (PEOPLE[o.source.person] ? o.source.person : 'nobody')].filter(Boolean).join(' ');
+  return el('li', { class: look }, el('button', {
+    type: 'button',
     title: PEOPLE[o.source.person],
     onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
   },
   inMonth && el('b', { class: o.when && 'when' }, o.when || spanText(o.start, o.end)),
-  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, clipMark(o.source.files), inMonth && hours && el('time', {}, hours))));
+  el('span', {}, !inMonth && hours && el('time', {}, hours), o.source.title, inMonth && clipMark(files), inMonth && hours && el('time', {}, hours))),
+  ...(inMonth ? [] : files.map((f) => fileButton(f, openFile))));
 }));
 
 /** In a month box, something that repeats daily or weekly gets one line instead of one per day. */
@@ -366,8 +369,7 @@ const showEvent = setUpDialog($('#event-dialog'), {
     const { startTime, endTime, repeat } = v;
     for (const name of ['startTime', 'endTime']) if (form.elements[name].validity.badInput) return 'Finish typing the hour, or clear it.';
     if (endTime && !startTime) return 'Choose a start hour too.';
-    // An event stays within its day; 00:00 as the end means midnight.
-    if (endTime && endTime !== '00:00' && endTime <= startTime) return 'The end hour must be after the start hour.';
+    // An end before the start means the next day. The event still shows only on the day it starts.
     const end = v.end === v.start ? '' : v.end;
     const length = end ? daysBetween(v.start, end) : 0;
     if (length < 0) return 'The last day is before the date.';
@@ -402,7 +404,7 @@ const tickDays = (days) => { for (const b of dayBoxes) b.checked = days.includes
   startTime.addEventListener('input', () => {
     if (endTouched) return;
     const [h, m] = startTime.value.split(':');
-    endTime.value = startTime.value ? (h === '23' ? '00:00' : `${String(Number(h) + 1).padStart(2, '0')}:${m}`) : '';
+    endTime.value = startTime.value ? `${String((Number(h) + 1) % 24).padStart(2, '0')}:${m}` : '';
   });
 }
 

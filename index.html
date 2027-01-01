@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
-<script src="theme.js"></script>
+<link rel="stylesheet" href="style.css?v=13">
+<script src="theme.js?v=13"></script>
 </head>
 <body>
 
@@ -84,6 +84,11 @@
   <form method="dialog" novalidate>
     <h2></h2>
     <label>Title <input name="title" maxlength="120" autocomplete="off"></label>
+    <div class="attach">
+      <ul class="files" hidden></ul>
+      <label class="pick"><input type="file" multiple><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><use href="#clip-shape"/></svg><span>Attach files</span></label>
+      <p class="error file-problem" role="alert" hidden></p>
+    </div>
     <div class="pair">
       <label>Who
         <select name="person">
@@ -123,11 +128,6 @@
       <label>Last day <input name="end" type="date"></label>
     </details>
     <label class="check" id="annual-choice"><input name="annual" type="checkbox"> Show in the annual calendar too</label>
-    <div class="attach">
-      <ul class="files" hidden></ul>
-      <label class="pick"><input type="file" multiple><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><use href="#clip-shape"/></svg><span>Attach files</span></label>
-      <p class="error file-problem" role="alert" hidden></p>
-    </div>
     <p class="error" role="alert" hidden></p>
     <div class="actions">
       <button type="button" class="danger" data-delete>Delete</button>
@@ -150,14 +150,14 @@
     </fieldset>
     <label>Link (optional) <input name="link" inputmode="url" autocomplete="off"></label>
     <label>Name <input name="title" maxlength="200" autocomplete="off"></label>
-    <label data-for="buy">Price (optional) <input name="price" maxlength="30" autocomplete="off"></label>
-    <label data-for="attend">Date (optional, also shows in the calendar) <input name="date" type="date"></label>
-    <label>Notes (optional) <textarea name="notes" rows="2" maxlength="2000"></textarea></label>
     <div class="attach">
       <ul class="files" hidden></ul>
       <label class="pick"><input type="file" multiple><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><use href="#clip-shape"/></svg><span>Attach files</span></label>
       <p class="error file-problem" role="alert" hidden></p>
     </div>
+    <label data-for="buy">Price (optional) <input name="price" maxlength="30" autocomplete="off"></label>
+    <label data-for="attend">Date (optional, also shows in the calendar) <input name="date" type="date"></label>
+    <label>Notes (optional) <textarea name="notes" rows="2" maxlength="2000"></textarea></label>
     <p class="error" role="alert" hidden></p>
     <div class="actions">
       <button type="button" class="danger" data-delete>Delete</button>
@@ -182,6 +182,6 @@
 <svg width="0" height="0" hidden><symbol id="clip-shape" viewBox="0 0 20 20"><path d="M15.5 9.2l-5.9 5.9a3.3 3.3 0 0 1-4.7-4.7l6.3-6.3a2.2 2.2 0 0 1 3.1 3.1l-6.2 6.2a1.1 1.1 0 0 1-1.6-1.6l5.6-5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <template id="clip"><svg class="clip" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><use href="#clip-shape"/></svg></template>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>
