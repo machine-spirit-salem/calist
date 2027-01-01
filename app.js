@@ -72,9 +72,10 @@ function status(text, { error = false, keep = false } = {}) {
   if (text && !keep) statusTimer = setTimeout(() => { node.textContent = ''; }, error ? 9000 : 2000);
 }
 
-/* ---------- calendars: both show the same events ---------- */
-const plusButton = (label, start) => el('button', {
-  type: 'button', class: 'plus', title: 'Add event', 'aria-label': label, onclick: () => openEvent(null, { start }),
+/* ---------- calendars ---------- */
+// The weekly calendar shows every event. The annual one leaves out events added in the weekly one (annual: false).
+const plusButton = (label, start, annual) => el('button', {
+  type: 'button', class: 'plus', title: 'Add event', 'aria-label': label, onclick: () => openEvent(null, { start, annual }),
 }, '+');
 
 /** In a day, the hours come first. In a month, the date comes first and the hours last. */
@@ -102,7 +103,7 @@ function foldRepeats(found) {
 }
 
 function renderCalendar() {
-  const all = occurrences(data, year);
+  const all = occurrences(data, year).filter((o) => o.source.annual !== false);
   const now = today();
   $('#months').replaceChildren(...MONTHS.map((name, index) => {
     const from = iso(year, index + 1, 1), to = iso(year, index + 1, daysIn(year, index + 1));
@@ -111,7 +112,7 @@ function renderCalendar() {
     return el('article', { class: `month${current ? ' current' : ''}` },
       el('header', {},
         el('h2', {}, name),
-        plusButton(`Add event in ${name}`, current ? now : from)),
+        plusButton(`Add event in ${name}`, current ? now : from, true)),
       eventList(foldRepeats(mine), now, true));
   }));
 }
@@ -136,7 +137,7 @@ function renderWeekly() {
       el('header', {},
         el('h2', {}, el('small', {}, WEEKDAYS[i].slice(0, 3)), String(Number(date.slice(8))),
           other && el('small', { class: 'of' }, MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3))),
-        plusButton(`Add event on ${longDate(date)}`, date)),
+        plusButton(`Add event on ${longDate(date)}`, date, false)),
       found.length > 0 && eventList(found, now, false));
       return day;
     }))));
@@ -335,12 +336,13 @@ const showEvent = setUpDialog($('#event-dialog'), {
     if (end && days.length > 1) return 'For something longer than one day, choose only one day of the week.';
     const until = repeat ? v.until : '';
     if (until && until < v.start) return '“Repeat until” is before the date.';
-    return { title, start: v.start, end, startTime, endTime, repeat, days, until, person: v.person, yearly: repeat === 'year' };
+    return { title, start: v.start, end, startTime, endTime, repeat, days, until, person: v.person, annual: form.elements.annual.checked, yearly: repeat === 'year' };
   },
 });
 const openEvent = (event, defaults) => {
   endTouched = Boolean(event?.startTime);
-  showEvent(event && { ...event, repeat: repeatOf(event) }, defaults);
+  showEvent(event && { ...event, repeat: repeatOf(event), annual: event.annual !== false }, defaults);
+  $('#annual-choice').hidden = !event; // a new event goes by the calendar it was added in
   daysTouched = repeatOf(event || {}) === 'week';
   tickDays(weekDaysOf(event || defaults));
 };

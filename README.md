@@ -3,7 +3,7 @@
 A private year calendar and shared lists for two people.
 
 - **Annual calendar:** 12 month boxes on one page. The plus button in a box adds an event with a title, a date and, if you like, hours and a repeat.
-- **Weekly calendar:** one month at a time, one row per week, with a plus button on each day. Events are coloured by person (names in `app.js` and `index.html`, colours in `style.css`). Both calendars show the same events.
+- **Weekly calendar:** one month at a time, one row per week, with a plus button on each day. Events are coloured by person (names in `app.js` and `index.html`, colours in `style.css`). It shows every event; events added here stay out of the annual calendar unless you choose otherwise when editing them.
 - **Lists:** Unsorted, To do, To get, To attend, To watch. New items go to Unsorted unless a list is chosen. Dated "To attend" items also show in the calendar.
 
 ## How it works
