@@ -1,5 +1,5 @@
 import { GitHubStore, DemoStore } from './store.js';
-import { MONTHS, iso, daysIn, today, occurrences, spanText, longDate } from './dates.js';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, today, occurrences, spanText, longDate } from './dates.js';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -15,8 +15,11 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let store = null;
 let data = { events: [], items: [] };
 let year = new Date().getFullYear();
+let month = new Date().getMonth() + 1; // the month shown in the weekly calendar
+let drawnOn = ''; // the day the page was last drawn, to move the "today" mark after midnight
 let activeList = 'unsorted';
-let tab = location.hash === '#lists' ? 'lists' : 'calendar';
+const tabFromAddress = () => (['#weekly', '#lists'].includes(location.hash) ? location.hash.slice(1) : 'calendar');
+let tab = tabFromAddress();
 const openDone = new Set();
 
 /** Builds an element. Text is always set as text, never as HTML. */
@@ -66,9 +69,17 @@ function status(text, { error = false, keep = false } = {}) {
   if (text && !keep) statusTimer = setTimeout(() => { node.textContent = ''; }, error ? 9000 : 2000);
 }
 
-/* ---------- calendar ---------- */
+/* ---------- calendars: both show the same events ---------- */
+const plusButton = (label, start) => el('button', {
+  type: 'button', class: 'plus', title: 'Add event', 'aria-label': label, onclick: () => showEvent(null, { start }),
+}, '+');
+
+const eventList = (found, now, withDates) => el('ul', { class: 'events' }, ...found.map((o) => el('li', {}, el('button', {
+  type: 'button', class: o.end < now ? 'past' : '',
+  onclick: () => (o.type === 'item' ? openItem(o.source) : showEvent(o.source)),
+}, withDates && el('b', {}, spanText(o.start, o.end)), el('span', {}, o.source.title)))));
+
 function renderCalendar() {
-  $('#year-label').textContent = year;
   const all = occurrences(data, year);
   const now = today();
   $('#months').replaceChildren(...MONTHS.map((name, index) => {
@@ -78,15 +89,52 @@ function renderCalendar() {
     return el('article', { class: `month${current ? ' current' : ''}` },
       el('header', {},
         el('h2', {}, name),
-        el('button', {
-          type: 'button', class: 'plus', title: 'Add event', 'aria-label': `Add event in ${name}`,
-          onclick: () => showEvent(null, { start: current ? now : from }),
-        }, '+')),
-      el('ul', { class: 'events' }, ...mine.map((o) => el('li', {}, el('button', {
-        type: 'button', class: o.end < now ? 'past' : '',
-        onclick: () => (o.type === 'item' ? openItem(o.source) : showEvent(o.source)),
-      }, el('b', {}, spanText(o.start, o.end)), el('span', {}, o.source.title))))));
+        plusButton(`Add event in ${name}`, current ? now : from)),
+      eventList(mine, now, true));
   }));
+}
+
+function renderWeekly() {
+  const now = today();
+  const shown = iso(year, month, 1).slice(0, 7);
+  const byYear = {};
+  const on = (date) => {
+    const y = Number(date.slice(0, 4));
+    byYear[y] ||= occurrences(data, y);
+    return byYear[y].filter((o) => o.start <= date && o.end >= date);
+  };
+  $('#weeks').replaceChildren(...weeksOf(year, month).map((days) => el('div', { class: 'week' },
+    ...days.map((date, i) => {
+      const found = on(date);
+      const other = !date.startsWith(shown);
+      const day = el('article', {
+        class: ['day', i > 4 && 'weekend', other && 'other', date === now && 'current', !found.length && 'free'].filter(Boolean).join(' '),
+        'aria-label': `${WEEKDAYS[i]} ${longDate(date)}`,
+      },
+      el('header', {},
+        el('h2', {}, el('small', {}, WEEKDAYS[i].slice(0, 3)), String(Number(date.slice(8))),
+          other && el('small', { class: 'of' }, MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3))),
+        plusButton(`Add event on ${longDate(date)}`, date)),
+      found.length > 0 && eventList(found, now, false));
+      return day;
+    }))));
+}
+
+/** The year, or the month and year, between the two arrows. */
+function renderPeriod() {
+  const weekly = tab === 'weekly';
+  $('#period').hidden = tab === 'lists';
+  $('#period').classList.toggle('by-month', weekly);
+  $('#period-label').textContent = weekly ? `${MONTHS[month - 1]} ${year}` : year;
+  $('#earlier').setAttribute('aria-label', weekly ? 'Previous month' : 'Previous year');
+  $('#later').setAttribute('aria-label', weekly ? 'Next month' : 'Next year');
+}
+function move(step) {
+  if (tab === 'weekly') {
+    month += step;
+    if (month < 1) { month = 12; year--; } else if (month > 12) { month = 1; year++; }
+  } else year += step;
+  render();
 }
 
 /* ---------- lists ---------- */
@@ -127,13 +175,16 @@ function itemRow(item) {
 }
 
 function render() {
-  $('#calendar').hidden = tab !== 'calendar';
-  $('#lists').hidden = tab !== 'lists';
-  $('#year-nav').hidden = tab !== 'calendar';
+  $('#view-calendar').hidden = tab !== 'calendar';
+  $('#view-weekly').hidden = tab !== 'weekly';
+  $('#view-lists').hidden = tab !== 'lists';
+  drawnOn = today();
+  renderPeriod();
   for (const a of $$('[data-tab]')) {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   renderCalendar();
+  renderWeekly();
   renderLists();
 }
 
@@ -276,7 +327,7 @@ async function refresh() {
   if (!store || store.demo || document.hidden) return;
   try {
     const latest = await store.load();
-    if (JSON.stringify(latest) !== JSON.stringify(data)) { data = latest; render(); }
+    if (drawnOn !== today() || JSON.stringify(latest) !== JSON.stringify(data)) { data = latest; render(); }
     if ($('#status').classList.contains('bad')) status('');
   } catch (error) {
     if (error.signedOut) { store.signOut(); store = null; for (const d of $$('dialog[open]')) d.close(); showSignIn(error.message); } else status(error.message, { error: true, keep: true });
@@ -291,13 +342,20 @@ function showSignIn(message = '') {
   line.hidden = !message;
 }
 
+/** On a phone everything is stacked, so start at the current month or day. */
+function goToNow() {
+  scrollTo(0, 0);
+  if (innerWidth > 820) return;
+  const now = tab === 'calendar' ? $('.month.current') : tab === 'weekly' ? $('.week:has(.current:not(.other))') : null;
+  if (now?.previousElementSibling) now.scrollIntoView();
+}
+
 function showApp() {
   $('#signin').hidden = true;
   $('#app').hidden = false;
   if (store.demo) $('#signout').textContent = 'Leave sample';
   render();
-  // On a phone the months are stacked, so start at the current one.
-  if (innerWidth < 700 && tab === 'calendar' && new Date().getMonth() > 0) $('.month.current')?.scrollIntoView();
+  goToNow();
 }
 
 $('#signin-form').addEventListener('submit', async (e) => {
@@ -318,11 +376,12 @@ $('#signout').addEventListener('click', () => {
   store.signOut();
   location.href = location.pathname;
 });
-$('#year-prev').addEventListener('click', () => { year--; renderCalendar(); });
-$('#year-next').addEventListener('click', () => { year++; renderCalendar(); });
+$('#earlier').addEventListener('click', () => move(-1));
+$('#later').addEventListener('click', () => move(1));
+$('#weekdays').append(...WEEKDAYS.map((name) => el('span', {}, name)));
 function showTab(name) {
   tab = name;
-  if (store) { render(); scrollTo(0, 0); }
+  if (store) { render(); goToNow(); }
 }
 for (const a of $$('[data-tab]')) {
   a.addEventListener('click', (e) => {
@@ -332,7 +391,7 @@ for (const a of $$('[data-tab]')) {
     try { history.replaceState(null, '', `#${tab}`); } catch { /* not possible in embedded previews */ }
   });
 }
-addEventListener('hashchange', () => showTab(location.hash === '#lists' ? 'lists' : 'calendar'));
+addEventListener('hashchange', () => showTab(tabFromAddress()));
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60_000);
 

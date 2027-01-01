@@ -6,6 +6,21 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 const pad = (n) => String(n).padStart(2, '0');
 export const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
 export const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export function addDays(date, days) {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+/** The full weeks (Monday to Sunday) that cover a month, each a list of seven dates. */
+export function weeksOf(year, month) {
+  const first = iso(year, month, 1), last = iso(year, month, daysIn(year, month));
+  const monday = (new Date(`${first}T00:00Z`).getUTCDay() + 6) % 7;
+  const weeks = [];
+  for (let day = addDays(first, -monday); day <= last; day = addDays(day, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(day, i)));
+  }
+  return weeks;
+}
 export const today = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth() + 1, t.getDate()); };
 
 /** Same day in another year; 29 February becomes 28 in shorter years. */

@@ -2,7 +2,8 @@
 
 A private year calendar and shared lists for two people.
 
-- **Calendar:** 12 month boxes on one page. The plus button in a box adds an event with a title and a date.
+- **Annual calendar:** 12 month boxes on one page. The plus button in a box adds an event with a title and a date.
+- **Weekly calendar:** one month at a time, one row per week, with a plus button on each day. Both calendars show the same events.
 - **Lists:** Unsorted, To do, To get, To attend, To watch. New items go to Unsorted unless a list is chosen. Dated "To attend" items also show in the calendar.
 
 ## How it works

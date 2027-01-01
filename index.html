@@ -35,13 +35,14 @@
 <div id="app" hidden>
   <header class="bar">
     <nav class="tabs" aria-label="Sections">
-      <a href="#calendar" data-tab="calendar">Calendar</a>
+      <a href="#calendar" data-tab="calendar">Annual<span> calendar</span></a>
+      <a href="#weekly" data-tab="weekly">Weekly<span> calendar</span></a>
       <a href="#lists" data-tab="lists">Lists</a>
     </nav>
-    <div class="year" id="year-nav">
-      <button type="button" id="year-prev" aria-label="Previous year">‹</button>
-      <strong id="year-label"></strong>
-      <button type="button" id="year-next" aria-label="Next year">›</button>
+    <div class="year" id="period">
+      <button type="button" id="earlier">‹</button>
+      <strong id="period-label" aria-live="polite"></strong>
+      <button type="button" id="later">›</button>
     </div>
     <div class="right">
       <span id="status" role="status"></span>
@@ -50,11 +51,16 @@
     </div>
   </header>
 
-  <section id="calendar">
+  <section id="view-calendar">
     <div class="months" id="months"></div>
   </section>
 
-  <section id="lists" hidden>
+  <section id="view-weekly" hidden>
+    <div class="weekdays" id="weekdays" aria-hidden="true"></div>
+    <div id="weeks"></div>
+  </section>
+
+  <section id="view-lists" hidden>
     <form class="quick" id="quick">
       <input name="text" placeholder="Paste a link or type a name" aria-label="New item" autocomplete="off" maxlength="2000">
       <select name="list" aria-label="List">
