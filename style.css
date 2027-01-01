@@ -5,14 +5,14 @@
 
 :root {
   color-scheme: light;
-  --backdrop: #bfcad9; --page: #eef2f6; --card: #fff; --ink: #18202c; --soft: #424d5d; --line: #dde3eb; --press: #e6ebf2;
+  --backdrop: #84d9d1; --page: #eef2f6; --card: #fff; --ink: #18202c; --soft: #3c4757; --line: #dde3eb; --press: #e6ebf2;
   --focus: #0b7285; --weekend: #e4edfa; --weekend-line: #d3dfef;
   --kyle: #fbd0cc; --ralitza: #e0d2fa; --nobody: #c3cedc; --on-person: #18202c; --on-nobody: #18202c;
   --bad: #b3261e;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --backdrop: #06080c; --page: #12171f; --card: #1e2633; --ink: #e8edf4; --soft: #9dabbd; --line: #2b3543; --press: #28313e;
+  --backdrop: #075a58; --page: #12171f; --card: #1e2633; --ink: #e8edf4; --soft: #bac6d4; --line: #2b3543; --press: #28313e;
   --focus: #5cc8da; --weekend: #222e42; --weekend-line: #33435c;
   --kyle: #f2b3ae; --ralitza: #cdb9f3; --nobody: #414e61; --on-person: #18202c; --on-nobody: #e8edf4;
   --bad: #ff9a92;

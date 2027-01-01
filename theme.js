@@ -12,7 +12,7 @@
       b.title = label;
       b.setAttribute('aria-label', label);
     }
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDark() ? '#06080c' : '#bfcad9');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', isDark() ? '#075a58' : '#84d9d1');
   };
   apply();
   device.addEventListener('change', apply);
