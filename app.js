@@ -1,9 +1,9 @@
-import { GitHubStore, DemoStore } from './store.js?v=18';
-import { Attachments, fileButton, setUpViewer } from './files.js?v=18';
-import { setUpPicker, showDates } from './picker.js?v=18';
-import { titleOf } from './titles.js?v=18';
-import { updateIfNeeded } from './update.js?v=18';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=18';
+import { GitHubStore, DemoStore } from './store.js?v=19';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=19';
+import { setUpPicker, showDates } from './picker.js?v=19';
+import { titleOf } from './titles.js?v=19';
+import { updateIfNeeded } from './update.js?v=19';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=19';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -90,7 +90,7 @@ const plusButton = (label, start, annual) => el('button', {
 const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...found.map((o) => {
   const hours = hoursOf(o.source);
   const length = lengthOf(o.source);
-  const look = [o.end < now && 'past', !inMonth && (PEOPLE[o.source.person] ? o.source.person : 'nobody')].filter(Boolean).join(' ');
+  const look = [o.end < now && 'past', PEOPLE[o.source.person] ? o.source.person : 'nobody'].filter(Boolean).join(' ');
   return el('li', { class: look }, el('button', {
     type: 'button',
     title: PEOPLE[o.source.person],
