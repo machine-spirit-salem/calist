@@ -7,14 +7,14 @@
   color-scheme: light;
   --backdrop: #84d9d1; --page: #eef2f6; --card: #fff; --ink: #18202c; --soft: #3c4757; --line: #dde3eb; --press: #e6ebf2;
   --focus: #0b7285; --weekend: #e4edfa; --weekend-line: #d3dfef;
-  --kyle: #fbd0cc; --ralitza: #e0d2fa; --both: #fbe08f; --nobody: #c3cedc; --on-person: #18202c; --on-nobody: #18202c;
+  --kyle: #fbd0cc; --ralitza: #e0d2fa; --nobody: #c3cedc; --on-person: #18202c; --on-nobody: #18202c;
   --bad: #b3261e;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
   --backdrop: #075a58; --page: #12171f; --card: #1e2633; --ink: #e8edf4; --soft: #bac6d4; --line: #2b3543; --press: #28313e;
   --focus: #5cc8da; --weekend: #222e42; --weekend-line: #33435c;
-  --kyle: #f2b3ae; --ralitza: #cdb9f3; --both: #efcf7d; --nobody: #414e61; --on-person: #18202c; --on-nobody: #e8edf4;
+  --kyle: #f2b3ae; --ralitza: #cdb9f3; --nobody: #414e61; --on-person: #18202c; --on-nobody: #e8edf4;
   --bad: #ff9a92;
 }
 
@@ -64,7 +64,7 @@ button:disabled { opacity: .6; cursor: default; }
 .events .past { color: var(--soft); }
 .events .kyle { background: var(--kyle); color: var(--on-person); }
 .events .ralitza { background: var(--ralitza); color: var(--on-person); }
-.events .both { background: var(--both); color: var(--on-person); }
+.events .both { background: repeating-linear-gradient(135deg, var(--kyle) 0 12px, var(--ralitza) 12px 24px); color: var(--on-person); }
 .events :is(.kyle, .ralitza, .both) time { color: inherit; }
 .events :is(.kyle, .ralitza, .both).past { opacity: .65; }
 .events :is(.kyle, .ralitza, .both) button:hover { background: #0000000f; }

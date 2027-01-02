@@ -1,9 +1,9 @@
-import { GitHubStore, DemoStore } from './store.js?v=19';
-import { Attachments, fileButton, setUpViewer } from './files.js?v=19';
-import { setUpPicker, showDates } from './picker.js?v=19';
-import { titleOf } from './titles.js?v=19';
-import { updateIfNeeded } from './update.js?v=19';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=19';
+import { GitHubStore, DemoStore } from './store.js?v=20';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=20';
+import { setUpPicker, showDates } from './picker.js?v=20';
+import { titleOf } from './titles.js?v=20';
+import { updateIfNeeded } from './update.js?v=20';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=20';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
