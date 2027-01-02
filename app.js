@@ -1,9 +1,9 @@
-import { GitHubStore, DemoStore } from './store.js?v=20';
-import { Attachments, fileButton, setUpViewer } from './files.js?v=20';
-import { setUpPicker, showDates } from './picker.js?v=20';
-import { titleOf } from './titles.js?v=20';
-import { updateIfNeeded } from './update.js?v=20';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=20';
+import { GitHubStore, DemoStore } from './store.js?v=21';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=21';
+import { setUpPicker, showDates } from './picker.js?v=21';
+import { titleOf } from './titles.js?v=21';
+import { updateIfNeeded } from './update.js?v=21';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=21';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -13,8 +13,27 @@ const LISTS = {
   watch: { name: 'To watch', empty: 'Nothing to watch yet.', done: 'Watched' },
 };
 
-// Who an event is for. The names also stand in index.html, the colours in style.css.
-const PEOPLE = { kyle: 'Kyle', ralitza: 'Ralitza', both: 'Kyle and Ralitza' };
+// The two people. Their names also stand in index.html, their colours in style.css.
+const PEOPLE = { kyle: 'Kyle', ralitza: 'Ralitza' };
+const otherThan = (person) => (person === 'kyle' ? 'ralitza' : 'kyle');
+
+// An event belongs to one person ("person"). With "involve" it also shows in the other person's calendar.
+// Older events could be for 'both' or for nobody; they show in both calendars until someone edits them.
+const isOwned = (source) => Boolean(PEOPLE[source.person]);
+const belongsTo = (o, person) => o.type === 'item' || !isOwned(o.source) || o.source.person === person || Boolean(o.source.involve);
+/** The colour: the person's own, yellow when the other person involved them, or plain. */
+function lookFor({ source }, person) {
+  if (source.person === person) return person;
+  return source.person === 'both' || isOwned(source) ? 'shared' : 'nobody';
+}
+
+const TABS = {
+  'kyle-annual': { view: 'annual', who: 'kyle' },
+  'ra-annual': { view: 'annual', who: 'ralitza' },
+  'kyle-weekly': { view: 'weekly', who: 'kyle' },
+  'ra-weekly': { view: 'weekly', who: 'ralitza' },
+  lists: { view: 'lists', who: '' },
+};
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -25,8 +44,13 @@ let year = new Date().getFullYear();
 let month = new Date().getMonth() + 1; // the month shown in the weekly calendar
 let drawnOn = ''; // the day the page was last drawn, to move the "today" mark after midnight
 let activeList = 'unsorted';
-const tabFromAddress = () => (['#weekly', '#lists'].includes(location.hash) ? location.hash.slice(1) : 'calendar');
-let tab = tabFromAddress();
+/** The tab named in the address, or else the annual calendar of whoever is logged in. */
+function tabFromAddress() {
+  const name = location.hash.slice(1);
+  if (TABS[name]) return name;
+  return `${store?.person === 'ralitza' ? 'ra' : 'kyle'}-${name === 'weekly' ? 'weekly' : 'annual'}`;
+}
+let tab = 'kyle-annual';
 const openDone = new Set();
 
 /** Builds an element. Text is always set as text, never as HTML. */
@@ -90,10 +114,14 @@ const plusButton = (label, start, annual) => el('button', {
 const eventList = (found, now, inMonth) => el('ul', { class: 'events' }, ...found.map((o) => {
   const hours = hoursOf(o.source);
   const length = lengthOf(o.source);
-  const look = [o.end < now && 'past', PEOPLE[o.source.person] ? o.source.person : 'nobody'].filter(Boolean).join(' ');
+  const { who } = TABS[tab];
+  const look = [o.end < now && 'past', lookFor(o, who)].filter(Boolean).join(' ');
+  const people = o.type === 'item' ? 'From the list “To attend”' : o.source.person === who
+    ? (o.source.involve ? `${PEOPLE[otherThan(who)]} is involved` : undefined)
+    : isOwned(o.source) ? `Added by ${PEOPLE[o.source.person]}` : 'In both calendars';
   return el('li', { class: look }, el('button', {
     type: 'button',
-    title: PEOPLE[o.source.person],
+    title: people,
     onclick: () => (o.type === 'item' ? openItem(o.source) : openEvent(o.source)),
   },
   inMonth && el('b', { class: o.when && 'when' }, o.when || spanText(o.start, o.end)),
@@ -112,8 +140,9 @@ function foldRepeats(found) {
   return [...single, ...folded.values()];
 }
 
-function renderCalendar() {
-  const all = occurrences(data, year).filter((o) => o.source.annual !== false);
+function renderAnnual() {
+  const { who } = TABS[tab];
+  const all = occurrences(data, year).filter((o) => o.source.annual !== false && belongsTo(o, who));
   const now = today();
   $('#months').replaceChildren(...MONTHS.map((name, index) => {
     const from = iso(year, index + 1, 1), to = iso(year, index + 1, daysIn(year, index + 1));
@@ -128,12 +157,13 @@ function renderCalendar() {
 }
 
 function renderWeekly() {
+  const { who } = TABS[tab];
   const now = today();
   const shown = iso(year, month, 1).slice(0, 7);
   const byYear = {};
   const on = (date) => {
     const y = Number(date.slice(0, 4));
-    byYear[y] ||= occurrences(data, y);
+    byYear[y] ||= occurrences(data, y).filter((o) => belongsTo(o, who));
     return byYear[y].filter((o) => o.start <= date && o.end >= date);
   };
   $('#weeks').replaceChildren(...weeksOf(year, month).map((days) => el('div', { class: 'week' },
@@ -155,15 +185,16 @@ function renderWeekly() {
 
 /** The year, or the month and year, between the two arrows. */
 function renderPeriod() {
-  const weekly = tab === 'weekly';
-  $('#period').hidden = tab === 'lists';
+  const { view } = TABS[tab];
+  const weekly = view === 'weekly';
+  $('#period').hidden = view === 'lists';
   $('#period').classList.toggle('by-month', weekly);
   $('#period-label').textContent = weekly ? `${MONTHS[month - 1]} ${year}` : year;
   $('#earlier').setAttribute('aria-label', weekly ? 'Previous month' : 'Previous year');
   $('#later').setAttribute('aria-label', weekly ? 'Next month' : 'Next year');
 }
 function move(step) {
-  if (tab === 'weekly') {
+  if (TABS[tab].view === 'weekly') {
     month += step;
     if (month < 1) { month = 12; year--; } else if (month > 12) { month = 1; year++; }
   } else year += step;
@@ -209,16 +240,15 @@ function itemRow(item) {
 }
 
 function render() {
-  $('#view-calendar').hidden = tab !== 'calendar';
-  $('#view-weekly').hidden = tab !== 'weekly';
-  $('#view-lists').hidden = tab !== 'lists';
+  const { view } = TABS[tab];
+  for (const name of ['annual', 'weekly', 'lists']) $(`#view-${name}`).hidden = name !== view;
   drawnOn = today();
   renderPeriod();
   for (const a of $$('[data-tab]')) {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  renderCalendar();
-  renderWeekly();
+  if (view === 'annual') renderAnnual();
+  if (view === 'weekly') renderWeekly();
   renderLists();
 }
 
@@ -329,7 +359,7 @@ function setUpDialog(dialog, { switchName, collect, collection, noun }) {
     }, message, files.removed);
   });
   deleteButton.addEventListener('click', () => {
-    if (!deleteButton.dataset.sure) { deleteButton.dataset.sure = '1'; deleteButton.textContent = current.repeat ? 'Delete all repeats?' : 'Really delete?'; return; }
+    if (!deleteButton.dataset.sure) { deleteButton.dataset.sure = '1'; deleteButton.textContent = `${current.repeat ? 'Delete all repeats' : 'Really delete'}${current.involve ? ', for both' : ''}?`; return; }
     const { id, title, files: unused = [] } = current;
     run(async () => (d) => { d[collection] = d[collection].filter((r) => r.id !== id); }, `Delete: ${title}`, unused);
   });
@@ -387,12 +417,17 @@ const showEvent = setUpDialog($('#event-dialog'), {
     if (end && days.length > 1) return 'For something longer than one day, choose only one day of the week.';
     const until = repeat ? v.until : '';
     if (until && until < v.start) return '“Repeat until” is before the date.';
-    return { title, start: v.start, end, startTime, endTime, repeat, days, until, person: v.person, annual: form.elements.annual.checked, yearly: repeat === 'year' };
+    return { title, start: v.start, end, startTime, endTime, repeat, days, until, person: eventOwner, involve: form.elements.involve.checked, annual: form.elements.annual.checked, yearly: repeat === 'year' };
   },
 });
+let eventOwner = 'kyle';
 const openEvent = (event, defaults) => {
+  // A new event belongs to the calendar it is added in, whoever is logged in.
+  eventOwner = event && isOwned(event) ? event.person : TABS[tab].who;
   endTouched = Boolean(event?.startTime);
-  showEvent(event && { ...event, repeat: repeatOf(event), annual: event.annual !== false }, defaults);
+  showEvent(event && { ...event, repeat: repeatOf(event), annual: event.annual !== false, involve: isOwned(event) ? event.involve : true }, defaults);
+  $('#event-dialog h2').textContent = `${event ? 'Edit' : 'New'} event for ${PEOPLE[eventOwner]}`;
+  $('#involve-who').textContent = `Involve ${PEOPLE[otherThan(eventOwner)]}`;
   $('#annual-choice').hidden = !event; // a new event goes by the calendar it was added in
   daysTouched = repeatOf(event || {}) === 'week';
   tickDays(weekDaysOf(event || defaults));
@@ -433,23 +468,30 @@ const openItem = (item) => showItem(item);
 
 /* ---------- start ---------- */
 /** True while someone is typing or choosing files, so an update never throws that away. */
-const busyNow = () => Boolean($('dialog[open]') || $('#quick [name=text]').value || quickFiles.pending || saving);
+const busyNow = () => Boolean($('dialog[open]') || $('#quick [name=text]').value || $('#key input').value || quickFiles.pending || saving);
 
 async function refresh() {
-  if (!store || store.demo || document.hidden) return;
+  if (store?.demo || document.hidden) return;
   updateIfNeeded(busyNow);
+  if (!store?.person) return;
   try {
     const latest = await store.load();
+    if (!store?.person) return; // logged out in the meantime
     if (drawnOn !== today() || JSON.stringify(latest) !== JSON.stringify(data)) { data = latest; render(); }
     if ($('#status').classList.contains('bad')) status('');
   } catch (error) {
-    if (error.signedOut) { store.signOut(); store = null; for (const d of $$('dialog[open]')) d.close(); showSignIn(error.message); } else status(error.message, { error: true, keep: true });
+    if (error.signedOut) { store?.forget(); store = null; for (const d of $$('dialog[open]')) d.close(); showSignIn(error.message); } else status(error.message, { error: true, keep: true });
   }
 }
 
+/** The log-in page. The access key is only asked for when this device doesn't have it yet. */
 function showSignIn(message = '') {
   $('#app').hidden = true;
   $('#signin').hidden = false;
+  $('#key').hidden = Boolean(store);
+  $('#forget').hidden = !store || Boolean(store.demo);
+  $('#see-demo').hidden = Boolean(store);
+  $('#leave-demo').hidden = !store?.demo;
   const line = $('#signin .error');
   line.textContent = message;
   line.hidden = !message;
@@ -459,49 +501,56 @@ function showSignIn(message = '') {
 function goToNow() {
   scrollTo(0, 0);
   if (innerWidth > 820) return;
-  const now = tab === 'calendar' ? $('.month.current') : tab === 'weekly' ? $('.week:has(.current:not(.other))') : null;
+  const { view } = TABS[tab];
+  const now = view === 'annual' ? $('.month.current') : view === 'weekly' ? $('.week:has(.current:not(.other))') : null;
   if (now?.previousElementSibling) now.scrollIntoView();
 }
 
 function showApp() {
   $('#signin').hidden = true;
   $('#app').hidden = false;
-  if (store.demo) $('#signout').textContent = 'Leave sample';
+  $('#signout').textContent = `${store.name} · Log out`;
+  tab = tabFromAddress();
   render();
   goToNow();
 }
 
-$('#signin-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const form = e.currentTarget;
-  const button = $('button', form);
-  button.disabled = true;
-  button.textContent = 'Signing in…';
-  try {
-    store = await GitHubStore.signIn(form.elements.name.value.trim(), form.elements.token.value.trim());
-    data = store.data;
-    form.reset();
-    showApp();
-  } catch (error) { store = null; showSignIn(error.message); } finally { button.disabled = false; button.textContent = 'Sign in'; }
-});
+const setAddress = (hash) => { try { history.replaceState(null, '', hash || location.pathname + location.search); } catch { /* not possible in embedded previews */ } };
 
-$('#signout').addEventListener('click', () => {
-  store.signOut();
-  location.href = location.pathname;
-});
+async function logIn(person) {
+  const field = $('#key input');
+  const buttons = $$('.people button');
+  for (const b of buttons) b.disabled = true;
+  try {
+    if (!store) {
+      if (!field.value.trim()) { showSignIn('Paste your access key first.'); field.focus(); return; }
+      $('#signin .error').hidden = true;
+      store = await GitHubStore.signIn(field.value.trim());
+      field.value = '';
+    }
+    data = store.data || store.cached() || data;
+    store.enter(person, PEOPLE[person]);
+    setAddress(''); // open their own calendar, not the tab the last person had open
+    showApp();
+    refresh();
+  } catch (error) { store = null; showSignIn(error.message); } finally { for (const b of buttons) b.disabled = false; }
+}
+for (const b of $$('.people button')) b.addEventListener('click', () => logIn(b.dataset.person));
+$('#signin-form').addEventListener('submit', (e) => { e.preventDefault(); $('.people button').focus(); });
+$('#signout').addEventListener('click', () => { store.leave(); showSignIn(); });
+$('#forget').addEventListener('click', () => { store.forget(); store = null; data = { events: [], items: [] }; showSignIn(); });
 $('#earlier').addEventListener('click', () => move(-1));
 $('#later').addEventListener('click', () => move(1));
 $('#weekdays').append(...WEEKDAYS.map((name) => el('span', {}, name)));
 function showTab(name) {
   tab = name;
-  if (store) { render(); goToNow(); }
+  if (store?.person) { render(); goToNow(); }
 }
 for (const a of $$('[data-tab]')) {
   a.addEventListener('click', (e) => {
     e.preventDefault();
     showTab(a.dataset.tab);
-    // Remember the tab in the address, so reloading or bookmarking keeps it.
-    try { history.replaceState(null, '', `#${tab}`); } catch { /* not possible in embedded previews */ }
+    setAddress(`#${tab}`); // so reloading or bookmarking keeps the tab
   });
 }
 addEventListener('hashchange', () => showTab(tabFromAddress()));
@@ -511,14 +560,13 @@ setInterval(refresh, 60_000);
 if (new URLSearchParams(location.search).has('demo')) {
   store = new DemoStore();
   data = store.data;
-  showApp();
+  const person = new URLSearchParams(location.search).get('demo');
+  if (PEOPLE[person]) { store.enter(person, PEOPLE[person]); showApp(); } else showSignIn();
 } else {
   const session = GitHubStore.savedSession();
   if (session?.token) {
     store = new GitHubStore(session);
-    const cached = store.cached();
-    if (cached) data = cached;
-    showApp();
-    refresh();
-  } else showSignIn();
+    data = store.cached() || data;
+  }
+  if (PEOPLE[store?.person]) { showApp(); refresh(); } else showSignIn();
 }

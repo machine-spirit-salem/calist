@@ -1,5 +1,5 @@
 // Calist's own date picker. The browser's picker starts the week by the browser's language; this one always on Monday.
-import { MONTHS, WEEKDAYS, addDays, longDate, today, weekdayOf, weeksOf } from './dates.js?v=20';
+import { MONTHS, WEEKDAYS, addDays, longDate, today, weekdayOf, weeksOf } from './dates.js?v=21';
 
 const shortDate = (date) => `${WEEKDAYS[weekdayOf(date)].slice(0, 3)}, ${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)} ${date.slice(0, 4)}`;
 

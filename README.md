@@ -2,8 +2,9 @@
 
 A private year calendar and shared lists for two people.
 
-- **Annual calendar:** 12 month boxes on one page. The plus button in a box adds an event with a title, a date and, if you like, hours and a repeat.
-- **Weekly calendar:** one month at a time, one row per week, with a plus button on each day. Events are coloured by person (names in `app.js` and `index.html`, colours in `style.css`). It shows every event; events added here stay out of the annual calendar unless you choose otherwise when editing them.
+- **Two people, two calendars each:** Kyle Annual, Ra Annual, Kyle Weekly, Ra Weekly. An event belongs to the calendar it is added in. With "Involve", it also shows in the other person's calendar, in yellow.
+- **Annual:** 12 month boxes on one page. These events also show in that person's weekly calendar.
+- **Weekly:** one month at a time, one row per week. Events added here stay out of the annual calendar unless you choose otherwise when editing them.
 - **Lists:** Unsorted, To do, To get, To attend, To watch. New items go to Unsorted unless a list is chosen. Dated "To attend" items also show in the calendar.
 
 ## How it works
@@ -22,7 +23,7 @@ Every save is a commit in `calist-data`, so its history is also the backup: any 
 1. Create a **private** repository named `calist-data`.
 2. In `calist`: Settings → Pages → Deploy from a branch → `main`, `/ (root)`.
 3. Create a fine-grained access key per person: only `calist-data`, **Contents: Read and write**.
-4. Open the site and sign in with a name and the key.
+4. Open the site, paste the key and choose who you are. Logging in has no password; the key is what keeps the data private.
 
 To cut off a lost device, delete its key in GitHub → Settings → Developer settings.
 

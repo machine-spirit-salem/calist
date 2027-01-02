@@ -1,7 +1,7 @@
 // Keeps every device on the newest version of Calist.
 // Phones hold on to old copies, especially when Calist is on the Home Screen.
 // After each change to the app, run "sh release.sh": it raises the number everywhere.
-export const VERSION = 20;
+export const VERSION = 21;
 
 /** Fetches the newest version, if there is one, and reloads. "busy" says whether someone is in the middle of something. */
 export async function updateIfNeeded(busy) {

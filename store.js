@@ -46,9 +46,9 @@ export class GitHubStore {
 
   static savedSession() { return read(SESSION_KEY); }
 
-  /** Checks the key, creates data.json the first time, and remembers the sign-in. */
-  static async signIn(name, token) {
-    const store = new GitHubStore({ name, token });
+  /** Checks the key, creates data.json the first time, and remembers the key on this device. */
+  static async signIn(token) {
+    const store = new GitHubStore({ token });
     const repo = await store.request(API);
     if (repo.status === 404) {
       throw new StoreError('This key works, but it can’t open the private calist-data repository. Check that the repository exists and that the key includes it.');
@@ -63,9 +63,15 @@ export class GitHubStore {
     return store;
   }
 
-  signOut() { drop(SESSION_KEY); drop(CACHE_KEY); }
+  /** Logs a person in. They are remembered on this device until they log out. */
+  enter(person, name) { this.session = { token: this.session.token, person, name }; write(SESSION_KEY, this.session); }
+  /** Logs the person out. The access key stays, so the next log-in is one tap. */
+  leave() { this.session = { token: this.session.token }; write(SESSION_KEY, this.session); }
+  /** Removes the access key and everything else from this device. */
+  forget() { drop(SESSION_KEY); drop(CACHE_KEY); }
 
-  get name() { return this.session.name; }
+  get person() { return this.session.person; }
+  get name() { return this.session.name || 'Calist'; }
 
   /** Last copy seen on this device, so the page opens instantly. */
   cached() { return read(CACHE_KEY); }
@@ -220,32 +226,32 @@ export class GitHubStore {
 export class DemoStore {
   constructor() {
     const y = new Date().getFullYear();
-    this.name = 'You';
+    this.name = '';
     this.demo = true;
     let n = 0;
     const id = () => `demo-${n++}`;
     const event = (title, start, end = '', yearly = false, more = {}) =>
       ({ id: id(), title, start: `${y}-${start}`, end: end && `${y}-${end}`, yearly, ...more });
-    const item = (list, title, more = {}) => ({ id: id(), list, title, done: false, by: 'You', ...more });
+    const item = (list, title, more = {}) => ({ id: id(), list, title, done: false, by: list === 'buy' ? 'Ralitza' : 'Kyle', ...more });
     this.data = {
       version: 1,
       events: [
-        event('Ski weekend, Bansko', '01-22', '01-24', false, { person: 'both' }),
+        event('Ski weekend, Bansko', '01-22', '01-24', false, { person: 'kyle', involve: true }),
         event('Мария’s birthday', '02-11', '', true, { person: 'ralitza' }),
         event('Dentist', '03-09', '', false, { startTime: '10:30', endTime: '11:15', person: 'kyle' }),
         event('Yoga', '01-05', '', false, { startTime: '18:30', endTime: '19:30', repeat: 'week', days: [1, 3], annual: false, person: 'ralitza' }),
-        event('Dinner with friends', '01-08', '', false, { startTime: '20:00', endTime: '22:30', annual: false, person: 'kyle' }),
+        event('Dinner with friends', '01-08', '', false, { startTime: '20:00', endTime: '22:30', annual: false, person: 'kyle', involve: true }),
         event('Gym', '01-04', '', false, { startTime: '07:30', endTime: '08:30', repeat: 'week', days: [0, 1, 4], annual: false, person: 'kyle' }),
-        event('Pay rent', '01-15', '', false, { repeat: 'month' }),
+        event('Pay rent', '01-15', '', false, { repeat: 'month', person: 'kyle', involve: true }),
         event('Dad’s birthday', '04-27', '', true, { person: 'kyle' }),
-        event('Lisbon', '05-14', '05-20', false, { person: 'both' }),
-        event('Our anniversary', '06-18', '', true, { person: 'both' }),
-        event('Ivan’s birthday', '07-09', '', true),
-        event('Greece by car', '07-27', '08-06', false, { person: 'both' }),
-        event('Wedding, Elena and Petar', '09-12', '', false, { person: 'both' }),
+        event('Lisbon', '05-14', '05-20', false, { person: 'ralitza', involve: true }),
+        event('Our anniversary', '06-18', '', true, { person: 'kyle', involve: true }),
+        event('Ivan’s birthday', '07-09', '', true, { person: 'kyle' }),
+        event('Greece by car', '07-27', '08-06', false, { person: 'ralitza', involve: true }),
+        event('Wedding, Elena and Petar', '09-12', '', false, { person: 'kyle', involve: true }),
         event('Car insurance', '10-05', '', true, { person: 'kyle' }),
         event('Grandma’s birthday', '11-03', '', true, { person: 'ralitza' }),
-        event('New Year in Vienna', '12-29', '12-31', false, { person: 'both' }),
+        event('New Year in Vienna', '12-29', '12-31', false, { person: 'ralitza', involve: true }),
       ],
       items: [
         item('unsorted', 'Small restaurant near the park', { link: 'https://example.com/restaurant' }),
@@ -266,7 +272,9 @@ export class DemoStore {
   cached() { return this.data; }
   async load() { return this.data; }
   async change(apply) { const next = structuredClone(this.data); apply(next); this.data = next; return next; }
-  signOut() {}
+  enter(person, name) { this.person = person; this.name = name; }
+  leave() { this.person = ''; }
+  forget() {}
   files = new Map();
   async addFile(file) {
     const id = crypto.randomUUID();

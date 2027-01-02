@@ -11,32 +11,37 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=20">
-<script src="theme.js?v=20"></script>
+<link rel="stylesheet" href="style.css?v=21">
+<script src="theme.js?v=21"></script>
 </head>
 <body>
 
 <main id="signin" class="signin" hidden>
   <form id="signin-form">
     <h1>Calist</h1>
-    <p>This calendar is private. Sign in once on each device.</p>
-    <label>Your name
-      <input name="name" autocomplete="username" required maxlength="30">
-    </label>
-    <label>Access key
-      <input name="token" type="password" autocomplete="current-password" required placeholder="github_pat_…">
+    <label id="key">Access key
+      <input name="token" type="password" autocomplete="current-password" placeholder="github_pat_…">
+      <small>Needed once on each device, because the calendars are private.</small>
     </label>
     <p class="error" role="alert" hidden></p>
-    <button class="primary" type="submit">Sign in</button>
-    <a class="quiet" href="?demo">Look around with sample data</a>
+    <h2>Who are you?</h2>
+    <div class="people">
+      <button type="button" class="kyle" data-person="kyle">Kyle</button>
+      <button type="button" class="ralitza" data-person="ralitza">Ralitza</button>
+    </div>
+    <button type="button" class="quiet" id="forget">Remove the access key from this device</button>
+    <a class="quiet" id="see-demo" href="?demo">Look around with sample data</a>
+    <a class="quiet" id="leave-demo" href="./">Leave the sample</a>
   </form>
 </main>
 
 <div id="app" hidden>
   <header class="bar">
     <nav class="tabs" aria-label="Sections">
-      <a href="#calendar" data-tab="calendar">Annual<span> calendar</span></a>
-      <a href="#weekly" data-tab="weekly">Weekly<span> calendar</span></a>
+      <a href="#kyle-annual" data-tab="kyle-annual">Kyle Annual</a>
+      <a href="#ra-annual" data-tab="ra-annual">Ra Annual</a>
+      <a href="#kyle-weekly" data-tab="kyle-weekly">Kyle Weekly</a>
+      <a href="#ra-weekly" data-tab="ra-weekly">Ra Weekly</a>
       <a href="#lists" data-tab="lists">Lists</a>
     </nav>
     <div class="year" id="period">
@@ -47,11 +52,11 @@
     <div class="right">
       <span id="status" role="status"></span>
       <button type="button" class="icon" data-theme-switch><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg></button>
-      <button type="button" class="quiet" id="signout">Sign out</button>
+      <button type="button" class="quiet" id="signout">Log out</button>
     </div>
   </header>
 
-  <section id="view-calendar">
+  <section id="view-annual">
     <div class="months" id="months"></div>
   </section>
 
@@ -84,17 +89,8 @@
   <form method="dialog" novalidate>
     <h2></h2>
     <label>Title <input name="title" maxlength="120" autocomplete="off"></label>
-    <div class="pair">
-      <label>Who
-        <select name="person">
-          <option value="">Not set</option>
-          <option value="kyle">Kyle</option>
-          <option value="ralitza">Ralitza</option>
-          <option value="both">Both</option>
-        </select>
-      </label>
-      <div class="field"><span>Date</span><input type="text" name="start" hidden><button type="button" class="date" data-pick="Date"></button></div>
-    </div>
+    <div class="field"><span>Date</span><input type="text" name="start" hidden><button type="button" class="date" data-pick="Date"></button></div>
+    <label class="check"><input name="involve" type="checkbox"> <span id="involve-who"></span></label>
     <div class="pair">
       <label>Start hour <input name="startTime" type="time"></label>
       <label>End hour <input name="endTime" type="time"></label>
@@ -196,6 +192,6 @@
 <svg width="0" height="0" hidden><symbol id="clip-shape" viewBox="0 0 20 20"><path d="M15.5 9.2l-5.9 5.9a3.3 3.3 0 0 1-4.7-4.7l6.3-6.3a2.2 2.2 0 0 1 3.1 3.1l-6.2 6.2a1.1 1.1 0 0 1-1.6-1.6l5.6-5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <template id="clip"><svg class="clip" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><use href="#clip-shape"/></svg></template>
 
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>
