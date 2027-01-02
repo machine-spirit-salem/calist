@@ -1,9 +1,9 @@
-import { GitHubStore, DemoStore } from './store.js?v=17';
-import { Attachments, fileButton, setUpViewer } from './files.js?v=17';
-import { setUpPicker, showDates } from './picker.js?v=17';
-import { titleOf } from './titles.js?v=17';
-import { updateIfNeeded } from './update.js?v=17';
-import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=17';
+import { GitHubStore, DemoStore } from './store.js?v=18';
+import { Attachments, fileButton, setUpViewer } from './files.js?v=18';
+import { setUpPicker, showDates } from './picker.js?v=18';
+import { titleOf } from './titles.js?v=18';
+import { updateIfNeeded } from './update.js?v=18';
+import { MONTHS, WEEKDAYS, iso, daysIn, weeksOf, weekdayOf, weekDaysOf, weekDaysText, today, occurrences, repeatOf, hoursOf, lengthOf, daysBetween, spanText, longDate } from './dates.js?v=18';
 
 const LISTS = {
   unsorted: { name: 'Unsorted', empty: 'Nothing to sort.', done: 'Done' },
@@ -14,7 +14,7 @@ const LISTS = {
 };
 
 // Who an event is for. The names also stand in index.html, the colours in style.css.
-const PEOPLE = { kyle: 'Kyle', ralitza: 'Ralitza' };
+const PEOPLE = { kyle: 'Kyle', ralitza: 'Ralitza', both: 'Kyle and Ralitza' };
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];

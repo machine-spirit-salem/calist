@@ -230,7 +230,7 @@ export class DemoStore {
     this.data = {
       version: 1,
       events: [
-        event('Ski weekend, Bansko', '01-22', '01-24'),
+        event('Ski weekend, Bansko', '01-22', '01-24', false, { person: 'both' }),
         event('Мария’s birthday', '02-11', '', true),
         event('Dentist', '03-09', '', false, { startTime: '10:30', endTime: '11:15', person: 'kyle' }),
         event('Yoga', '01-05', '', false, { startTime: '18:30', endTime: '19:30', repeat: 'week', days: [1, 3], annual: false, person: 'ralitza' }),
@@ -238,7 +238,7 @@ export class DemoStore {
         event('Gym', '01-04', '', false, { startTime: '07:30', endTime: '08:30', repeat: 'week', days: [0, 1, 4], annual: false, person: 'kyle' }),
         event('Pay rent', '01-15', '', false, { repeat: 'month' }),
         event('Dad’s birthday', '04-27', '', true),
-        event('Lisbon', '05-14', '05-20'),
+        event('Lisbon', '05-14', '05-20', false, { person: 'both' }),
         event('Our anniversary', '06-18', '', true),
         event('Ivan’s birthday', '07-09', '', true),
         event('Greece by car', '07-27', '08-06'),
